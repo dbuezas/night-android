@@ -1,0 +1,37 @@
+package com.example.night;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+public final class Prefs {
+    private static final String NAME = "night";
+    private static final String SCREEN_ALPHA = "dim_alpha";
+    private static final String SCREEN_ON = "dim_on";
+    private static final String VOLUME_DB = "gain_db";
+    private static final String VOLUME_ON = "gain_on";
+    private static final String TORCH_LEVEL = "torch_level";
+    private static final String TORCH_ON = "torch_on";
+    private static final String TILES_PROMPTED = "tiles_prompted";
+
+    private Prefs() {}
+
+    private static SharedPreferences p(Context c) {
+        return c.getSharedPreferences(NAME, Context.MODE_PRIVATE);
+    }
+
+    public static float screenAlpha(Context c) { return p(c).getFloat(SCREEN_ALPHA, 0.47f); }
+    public static boolean screenOn(Context c) { return p(c).getBoolean(SCREEN_ON, false); }
+    public static float volumeDb(Context c) { return p(c).getFloat(VOLUME_DB, -10f); }
+    public static boolean volumeOn(Context c) { return p(c).getBoolean(VOLUME_ON, false); }
+    public static int torchLevel(Context c) { return p(c).getInt(TORCH_LEVEL, 1); }
+    public static boolean torchOn(Context c) { return p(c).getBoolean(TORCH_ON, false); }
+    public static boolean tilesPrompted(Context c) { return p(c).getBoolean(TILES_PROMPTED, false); }
+
+    public static void setScreenAlpha(Context c, float v) { p(c).edit().putFloat(SCREEN_ALPHA, v).apply(); }
+    public static void setScreenOn(Context c, boolean v) { p(c).edit().putBoolean(SCREEN_ON, v).apply(); }
+    public static void setVolumeDb(Context c, float v) { p(c).edit().putFloat(VOLUME_DB, v).apply(); }
+    public static void setVolumeOn(Context c, boolean v) { p(c).edit().putBoolean(VOLUME_ON, v).apply(); }
+    public static void setTorchLevel(Context c, int v) { p(c).edit().putInt(TORCH_LEVEL, v).apply(); }
+    public static void setTorchOn(Context c, boolean v) { p(c).edit().putBoolean(TORCH_ON, v).apply(); }
+    public static void setTilesPrompted(Context c, boolean v) { p(c).edit().putBoolean(TILES_PROMPTED, v).apply(); }
+}
