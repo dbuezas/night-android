@@ -1,7 +1,6 @@
 package com.example.night
 
 import android.content.Context
-import androidx.core.content.edit
 
 object Prefs {
     private const val NAME = "night"
@@ -22,13 +21,13 @@ object Prefs {
     fun torchLevel(c: Context) = p(c).getInt(TORCH_LEVEL, 1)
     fun torchOn(c: Context) = p(c).getBoolean(TORCH_ON, false)
 
-    fun setScreenAlpha(c: Context, v: Float) = p(c).edit { putFloat(SCREEN_ALPHA, v) }
-    fun setScreenOn(c: Context, v: Boolean) = p(c).edit { putBoolean(SCREEN_ON, v) }
-    fun setVolumeDb(c: Context, v: Float) = p(c).edit { putFloat(VOLUME_DB, v) }
-    fun setVolumeOn(c: Context, v: Boolean) = p(c).edit { putBoolean(VOLUME_ON, v) }
-    fun setTorchLevel(c: Context, v: Int) = p(c).edit { putInt(TORCH_LEVEL, v) }
-    fun setTorchOn(c: Context, v: Boolean) = p(c).edit { putBoolean(TORCH_ON, v) }
+    fun setScreenAlpha(c: Context, v: Float) { p(c).edit().putFloat(SCREEN_ALPHA, v).apply() }
+    fun setScreenOn(c: Context, v: Boolean) { p(c).edit().putBoolean(SCREEN_ON, v).apply() }
+    fun setVolumeDb(c: Context, v: Float) { p(c).edit().putFloat(VOLUME_DB, v).apply() }
+    fun setVolumeOn(c: Context, v: Boolean) { p(c).edit().putBoolean(VOLUME_ON, v).apply() }
+    fun setTorchLevel(c: Context, v: Int) { p(c).edit().putInt(TORCH_LEVEL, v).apply() }
+    fun setTorchOn(c: Context, v: Boolean) { p(c).edit().putBoolean(TORCH_ON, v).apply() }
 
     fun tilesPrompted(c: Context) = p(c).getBoolean(TILES_PROMPTED, false)
-    fun setTilesPrompted(c: Context, v: Boolean) = p(c).edit { putBoolean(TILES_PROMPTED, v) }
+    fun setTilesPrompted(c: Context, v: Boolean) { p(c).edit().putBoolean(TILES_PROMPTED, v).apply() }
 }

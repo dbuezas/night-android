@@ -41,9 +41,16 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { viewBinding = true }
+
+    packaging {
+        resources.excludes += setOf(
+            "kotlin/**",
+            "DebugProbesKt.bin",
+            "META-INF/*.kotlin_module",
+            "META-INF/*.version",
+        )
+    }
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.13.1")
 }

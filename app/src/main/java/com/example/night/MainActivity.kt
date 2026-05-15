@@ -14,13 +14,31 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.View
+import android.widget.Button
 import android.widget.SeekBar
+import android.widget.Switch
+import android.widget.TextView
 import android.widget.Toast
-import com.example.night.databinding.ActivityMainBinding
 
 class MainActivity : Activity() {
 
-    private lateinit var b: ActivityMainBinding
+    private lateinit var permissionCard: View
+    private lateinit var writeSettingsCard: View
+    private lateinit var enableButton: Button
+    private lateinit var appInfoButton: Button
+    private lateinit var writeSettingsButton: Button
+    private lateinit var addTilesButton: Button
+    private lateinit var volumeSwitch: Switch
+    private lateinit var screenSwitch: Switch
+    private lateinit var torchSwitch: Switch
+    private lateinit var autoBrightnessSwitch: Switch
+    private lateinit var volumeSlider: SeekBar
+    private lateinit var screenSlider: SeekBar
+    private lateinit var torchSlider: SeekBar
+    private lateinit var volumeLabel: TextView
+    private lateinit var screenLabel: TextView
+    private lateinit var torchLabel: TextView
+
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private val prefsListener =
@@ -34,36 +52,52 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        b = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(b.root)
+        setContentView(R.layout.activity_main)
 
-        b.torchSlider.max = (Torch.maxLevel(this).coerceAtLeast(1) - 1).coerceAtLeast(0)
+        permissionCard = findViewById(R.id.permissionCard)
+        writeSettingsCard = findViewById(R.id.writeSettingsCard)
+        enableButton = findViewById(R.id.enableButton)
+        appInfoButton = findViewById(R.id.appInfoButton)
+        writeSettingsButton = findViewById(R.id.writeSettingsButton)
+        addTilesButton = findViewById(R.id.addTilesButton)
+        volumeSwitch = findViewById(R.id.volumeSwitch)
+        screenSwitch = findViewById(R.id.screenSwitch)
+        torchSwitch = findViewById(R.id.torchSwitch)
+        autoBrightnessSwitch = findViewById(R.id.autoBrightnessSwitch)
+        volumeSlider = findViewById(R.id.volumeSlider)
+        screenSlider = findViewById(R.id.screenSlider)
+        torchSlider = findViewById(R.id.torchSlider)
+        volumeLabel = findViewById(R.id.volumeLabel)
+        screenLabel = findViewById(R.id.screenLabel)
+        torchLabel = findViewById(R.id.torchLabel)
+
+        torchSlider.max = (Torch.maxLevel(this).coerceAtLeast(1) - 1).coerceAtLeast(0)
 
         syncFromPrefs()
 
-        b.volumeSwitch.setOnCheckedChangeListener { _, on ->
-            b.volumeSlider.isEnabled = on
+        volumeSwitch.setOnCheckedChangeListener { _, on ->
+            volumeSlider.isEnabled = on
             if (Prefs.volumeOn(this) == on) return@setOnCheckedChangeListener
             Prefs.setVolumeOn(this, on)
             NightService.refreshIfRunning()
         }
-        b.screenSwitch.setOnCheckedChangeListener { _, on ->
-            b.screenSlider.isEnabled = on
+        screenSwitch.setOnCheckedChangeListener { _, on ->
+            screenSlider.isEnabled = on
             if (Prefs.screenOn(this) == on) return@setOnCheckedChangeListener
             Prefs.setScreenOn(this, on)
             NightService.refreshIfRunning()
         }
-        b.torchSwitch.setOnCheckedChangeListener { _, on ->
-            b.torchSlider.isEnabled = on && TorchTile.available
+        torchSwitch.setOnCheckedChangeListener { _, on ->
+            torchSlider.isEnabled = on && TorchTile.available
             if (Prefs.torchOn(this) == on) return@setOnCheckedChangeListener
             Prefs.setTorchOn(this, on)
             Torch.apply(this)
             TorchTile.refreshIfListening()
         }
-        b.autoBrightnessSwitch.setOnCheckedChangeListener { _, on ->
+        autoBrightnessSwitch.setOnCheckedChangeListener { _, on ->
             if (effectiveAutoBrightness() == on) return@setOnCheckedChangeListener
             if (!Settings.System.canWrite(this)) {
-                b.autoBrightnessSwitch.isChecked = !on
+                autoBrightnessSwitch.isChecked = !on
                 return@setOnCheckedChangeListener
             }
             if (NightService.pendingAutoBrightness() != null) {
@@ -79,16 +113,14 @@ class MainActivity : Activity() {
             AutoBrightnessTile.refreshIfListening()
         }
 
-        b.volumeSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+        volumeSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar, progress: Int, fromUser: Boolean) {
                 val v = progress * 0.5f - 20f
-                if (Prefs.volumeDb(this@MainActivity) == v) {
-                    updateLabels(); return
-                }
+                if (Prefs.volumeDb(this@MainActivity) == v) { updateLabels(); return }
                 Prefs.setVolumeDb(this@MainActivity, v)
                 if (v != 0f && !Prefs.volumeOn(this@MainActivity)) {
                     Prefs.setVolumeOn(this@MainActivity, true)
-                    b.volumeSwitch.isChecked = true
+                    volumeSwitch.isChecked = true
                 }
                 NightService.refreshIfRunning()
                 updateLabels()
@@ -96,16 +128,14 @@ class MainActivity : Activity() {
             override fun onStartTrackingTouch(s: SeekBar) {}
             override fun onStopTrackingTouch(s: SeekBar) {}
         })
-        b.screenSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+        screenSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar, progress: Int, fromUser: Boolean) {
                 val alpha = (95 - progress) / 100f
-                if (Prefs.screenAlpha(this@MainActivity) == alpha) {
-                    updateLabels(); return
-                }
+                if (Prefs.screenAlpha(this@MainActivity) == alpha) { updateLabels(); return }
                 Prefs.setScreenAlpha(this@MainActivity, alpha)
                 if (progress < 95 && !Prefs.screenOn(this@MainActivity)) {
                     Prefs.setScreenOn(this@MainActivity, true)
-                    b.screenSwitch.isChecked = true
+                    screenSwitch.isChecked = true
                 }
                 NightService.refreshIfRunning()
                 updateLabels()
@@ -113,15 +143,13 @@ class MainActivity : Activity() {
             override fun onStartTrackingTouch(s: SeekBar) {}
             override fun onStopTrackingTouch(s: SeekBar) {}
         })
-        b.torchSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+        torchSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(s: SeekBar, progress: Int, fromUser: Boolean) {
                 val level = (progress + 1).coerceAtLeast(1)
-                if (Prefs.torchLevel(this@MainActivity) == level) {
-                    updateLabels(); return
-                }
+                if (Prefs.torchLevel(this@MainActivity) == level) { updateLabels(); return }
                 Prefs.setTorchLevel(this@MainActivity, level)
                 Prefs.setTorchOn(this@MainActivity, true)
-                if (!b.torchSwitch.isChecked) b.torchSwitch.isChecked = true
+                if (!torchSwitch.isChecked) torchSwitch.isChecked = true
                 Torch.apply(this@MainActivity)
                 TorchTile.refreshIfListening()
                 updateLabels()
@@ -130,10 +158,10 @@ class MainActivity : Activity() {
             override fun onStopTrackingTouch(s: SeekBar) {}
         })
 
-        b.enableButton.setOnClickListener {
+        enableButton.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
-        b.appInfoButton.setOnClickListener {
+        appInfoButton.setOnClickListener {
             startActivity(
                 Intent(
                     Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -141,7 +169,7 @@ class MainActivity : Activity() {
                 )
             )
         }
-        b.writeSettingsButton.setOnClickListener {
+        writeSettingsButton.setOnClickListener {
             startActivity(
                 Intent(
                     Settings.ACTION_MANAGE_WRITE_SETTINGS,
@@ -150,14 +178,14 @@ class MainActivity : Activity() {
             )
         }
 
-        b.addTilesButton.setOnClickListener { promptForTiles(reportResults = true) }
+        addTilesButton.setOnClickListener { promptForTiles(reportResults = true) }
 
         if (!Prefs.tilesPrompted(this)) {
             Prefs.setTilesPrompted(this, true)
             promptForTiles()
         }
 
-        b.addTilesButton.visibility =
+        addTilesButton.visibility =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) View.VISIBLE else View.GONE
     }
 
@@ -213,9 +241,9 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         TileWarmup.pokeAll(this)
-        b.permissionCard.visibility =
+        permissionCard.visibility =
             if (isAccessibilityEnabled()) View.GONE else View.VISIBLE
-        b.writeSettingsCard.visibility =
+        writeSettingsCard.visibility =
             if (Settings.System.canWrite(this)) View.GONE else View.VISIBLE
         getSharedPreferences("night", MODE_PRIVATE)
             .registerOnSharedPreferenceChangeListener(prefsListener)
@@ -245,39 +273,39 @@ class MainActivity : Activity() {
 
     private fun syncAutoBrightness() {
         val auto = effectiveAutoBrightness()
-        if (b.autoBrightnessSwitch.isChecked != auto) b.autoBrightnessSwitch.isChecked = auto
+        if (autoBrightnessSwitch.isChecked != auto) autoBrightnessSwitch.isChecked = auto
     }
 
     private fun syncFromPrefs() {
-        b.volumeSwitch.isChecked = Prefs.volumeOn(this)
-        b.screenSwitch.isChecked = Prefs.screenOn(this)
-        b.torchSwitch.isChecked = Prefs.torchOn(this)
+        volumeSwitch.isChecked = Prefs.volumeOn(this)
+        screenSwitch.isChecked = Prefs.screenOn(this)
+        torchSwitch.isChecked = Prefs.torchOn(this)
         syncAutoBrightness()
         val torchAvailable = TorchTile.available
-        b.torchSwitch.isEnabled = torchAvailable
-        b.volumeSlider.isEnabled = Prefs.volumeOn(this)
-        b.screenSlider.isEnabled = Prefs.screenOn(this)
-        b.torchSlider.isEnabled = torchAvailable && Prefs.torchOn(this)
+        torchSwitch.isEnabled = torchAvailable
+        volumeSlider.isEnabled = Prefs.volumeOn(this)
+        screenSlider.isEnabled = Prefs.screenOn(this)
+        torchSlider.isEnabled = torchAvailable && Prefs.torchOn(this)
 
         val volumeProgress = ((Prefs.volumeDb(this).coerceIn(-20f, 0f) + 20f) * 2f).toInt()
-        if (b.volumeSlider.progress != volumeProgress) b.volumeSlider.progress = volumeProgress
+        if (volumeSlider.progress != volumeProgress) volumeSlider.progress = volumeProgress
 
         val screenProgress = kotlin.math.round(
             (95f - Prefs.screenAlpha(this) * 100f).coerceIn(0f, 95f)
         ).toInt()
-        if (b.screenSlider.progress != screenProgress) b.screenSlider.progress = screenProgress
+        if (screenSlider.progress != screenProgress) screenSlider.progress = screenProgress
 
-        val torchProgress = (Prefs.torchLevel(this) - 1).coerceIn(0, b.torchSlider.max)
-        if (b.torchSlider.progress != torchProgress) b.torchSlider.progress = torchProgress
+        val torchProgress = (Prefs.torchLevel(this) - 1).coerceIn(0, torchSlider.max)
+        if (torchSlider.progress != torchProgress) torchSlider.progress = torchProgress
 
         updateLabels()
     }
 
     private fun updateLabels() {
-        val volumeDb = b.volumeSlider.progress * 0.5f - 20f
-        b.volumeLabel.text = "%.1f dB".format(volumeDb)
-        b.screenLabel.text = "${95 - b.screenSlider.progress}% dim"
-        b.torchLabel.text = "level ${b.torchSlider.progress + 1} / ${b.torchSlider.max + 1}"
+        val volumeDb = volumeSlider.progress * 0.5f - 20f
+        volumeLabel.text = "%.1f dB".format(volumeDb)
+        screenLabel.text = "${95 - screenSlider.progress}% dim"
+        torchLabel.text = "level ${torchSlider.progress + 1} / ${torchSlider.max + 1}"
     }
 
     private fun isAccessibilityEnabled(): Boolean {
