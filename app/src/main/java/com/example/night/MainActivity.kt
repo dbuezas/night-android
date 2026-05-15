@@ -1,5 +1,6 @@
 package com.example.night
 
+import android.app.Activity
 import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Intent
@@ -13,11 +14,11 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.View
+import android.widget.SeekBar
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import com.example.night.databinding.ActivityMainBinding
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : Activity() {
 
     private lateinit var b: ActivityMainBinding
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -36,7 +37,7 @@ class MainActivity : AppCompatActivity() {
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
 
-        b.torchSlider.valueTo = Torch.maxLevel(this).coerceAtLeast(1).toFloat()
+        b.torchSlider.max = (Torch.maxLevel(this).coerceAtLeast(1) - 1).coerceAtLeast(0)
 
         syncFromPrefs()
 
@@ -78,37 +79,56 @@ class MainActivity : AppCompatActivity() {
             AutoBrightnessTile.refreshIfListening()
         }
 
-        b.volumeSlider.addOnChangeListener { _, v, _ ->
-            if (Prefs.volumeDb(this) == v) return@addOnChangeListener
-            Prefs.setVolumeDb(this, v)
-            if (v != 0f && !Prefs.volumeOn(this)) {
-                Prefs.setVolumeOn(this, true)
-                b.volumeSwitch.isChecked = true
+        b.volumeSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar, progress: Int, fromUser: Boolean) {
+                val v = progress * 0.5f - 20f
+                if (Prefs.volumeDb(this@MainActivity) == v) {
+                    updateLabels(); return
+                }
+                Prefs.setVolumeDb(this@MainActivity, v)
+                if (v != 0f && !Prefs.volumeOn(this@MainActivity)) {
+                    Prefs.setVolumeOn(this@MainActivity, true)
+                    b.volumeSwitch.isChecked = true
+                }
+                NightService.refreshIfRunning()
+                updateLabels()
             }
-            NightService.refreshIfRunning()
-            updateLabels()
-        }
-        b.screenSlider.addOnChangeListener { _, v, _ ->
-            val alpha = (95f - v) / 100f
-            if (Prefs.screenAlpha(this) == alpha) return@addOnChangeListener
-            Prefs.setScreenAlpha(this, alpha)
-            if (v < 95f && !Prefs.screenOn(this)) {
-                Prefs.setScreenOn(this, true)
-                b.screenSwitch.isChecked = true
+            override fun onStartTrackingTouch(s: SeekBar) {}
+            override fun onStopTrackingTouch(s: SeekBar) {}
+        })
+        b.screenSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar, progress: Int, fromUser: Boolean) {
+                val alpha = (95 - progress) / 100f
+                if (Prefs.screenAlpha(this@MainActivity) == alpha) {
+                    updateLabels(); return
+                }
+                Prefs.setScreenAlpha(this@MainActivity, alpha)
+                if (progress < 95 && !Prefs.screenOn(this@MainActivity)) {
+                    Prefs.setScreenOn(this@MainActivity, true)
+                    b.screenSwitch.isChecked = true
+                }
+                NightService.refreshIfRunning()
+                updateLabels()
             }
-            NightService.refreshIfRunning()
-            updateLabels()
-        }
-        b.torchSlider.addOnChangeListener { _, v, _ ->
-            val level = v.toInt().coerceAtLeast(1)
-            if (Prefs.torchLevel(this) == level) return@addOnChangeListener
-            Prefs.setTorchLevel(this, level)
-            Prefs.setTorchOn(this, true)
-            if (!b.torchSwitch.isChecked) b.torchSwitch.isChecked = true
-            Torch.apply(this)
-            TorchTile.refreshIfListening()
-            updateLabels()
-        }
+            override fun onStartTrackingTouch(s: SeekBar) {}
+            override fun onStopTrackingTouch(s: SeekBar) {}
+        })
+        b.torchSlider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar, progress: Int, fromUser: Boolean) {
+                val level = (progress + 1).coerceAtLeast(1)
+                if (Prefs.torchLevel(this@MainActivity) == level) {
+                    updateLabels(); return
+                }
+                Prefs.setTorchLevel(this@MainActivity, level)
+                Prefs.setTorchOn(this@MainActivity, true)
+                if (!b.torchSwitch.isChecked) b.torchSwitch.isChecked = true
+                Torch.apply(this@MainActivity)
+                TorchTile.refreshIfListening()
+                updateLabels()
+            }
+            override fun onStartTrackingTouch(s: SeekBar) {}
+            override fun onStopTrackingTouch(s: SeekBar) {}
+        })
 
         b.enableButton.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -238,20 +258,26 @@ class MainActivity : AppCompatActivity() {
         b.volumeSlider.isEnabled = Prefs.volumeOn(this)
         b.screenSlider.isEnabled = Prefs.screenOn(this)
         b.torchSlider.isEnabled = torchAvailable && Prefs.torchOn(this)
-        val volume = Prefs.volumeDb(this).coerceIn(-20f, 0f)
-        if (b.volumeSlider.value != volume) b.volumeSlider.value = volume
-        val screen = (95f - Prefs.screenAlpha(this) * 100f).coerceIn(0f, 95f)
-            .let { kotlin.math.round(it) }
-        if (b.screenSlider.value != screen) b.screenSlider.value = screen
-        val torch = Prefs.torchLevel(this).toFloat().coerceIn(1f, b.torchSlider.valueTo)
-        if (b.torchSlider.value != torch) b.torchSlider.value = torch
+
+        val volumeProgress = ((Prefs.volumeDb(this).coerceIn(-20f, 0f) + 20f) * 2f).toInt()
+        if (b.volumeSlider.progress != volumeProgress) b.volumeSlider.progress = volumeProgress
+
+        val screenProgress = kotlin.math.round(
+            (95f - Prefs.screenAlpha(this) * 100f).coerceIn(0f, 95f)
+        ).toInt()
+        if (b.screenSlider.progress != screenProgress) b.screenSlider.progress = screenProgress
+
+        val torchProgress = (Prefs.torchLevel(this) - 1).coerceIn(0, b.torchSlider.max)
+        if (b.torchSlider.progress != torchProgress) b.torchSlider.progress = torchProgress
+
         updateLabels()
     }
 
     private fun updateLabels() {
-        b.volumeLabel.text = "%.1f dB".format(b.volumeSlider.value)
-        b.screenLabel.text = "${(95 - b.screenSlider.value.toInt())}% dim"
-        b.torchLabel.text = "level ${b.torchSlider.value.toInt()} / ${b.torchSlider.valueTo.toInt()}"
+        val volumeDb = b.volumeSlider.progress * 0.5f - 20f
+        b.volumeLabel.text = "%.1f dB".format(volumeDb)
+        b.screenLabel.text = "${95 - b.screenSlider.progress}% dim"
+        b.torchLabel.text = "level ${b.torchSlider.progress + 1} / ${b.torchSlider.max + 1}"
     }
 
     private fun isAccessibilityEnabled(): Boolean {

@@ -3,7 +3,7 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24"
-    android:tint="?attr/colorControlNormal">
+    android:tint="?android:attr/colorControlNormal">
     <!-- 8-point star (axis-aligned square + 45° diamond) with stencil A cut out -->
     <path
         android:fillColor="#FFFFFFFF"

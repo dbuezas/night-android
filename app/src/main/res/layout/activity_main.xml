@@ -81,7 +81,7 @@
 
         <View android:layout_width="match_parent" android:layout_height="16dp" />
 
-        <com.google.android.material.materialswitch.MaterialSwitch
+        <Switch
             android:id="@+id/volumeSwitch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -106,18 +106,15 @@
             android:textSize="14sp"
             android:text="0.0 dB" />
 
-        <com.google.android.material.slider.Slider
+        <SeekBar
             android:id="@+id/volumeSlider"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:valueFrom="-20"
-            android:valueTo="0"
-            android:stepSize="0.5"
-            android:value="0" />
+            android:max="40" />
 
         <View android:layout_width="match_parent" android:layout_height="32dp" />
 
-        <com.google.android.material.materialswitch.MaterialSwitch
+        <Switch
             android:id="@+id/screenSwitch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -142,18 +139,15 @@
             android:textSize="14sp"
             android:text="0%" />
 
-        <com.google.android.material.slider.Slider
+        <SeekBar
             android:id="@+id/screenSlider"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:valueFrom="0"
-            android:valueTo="95"
-            android:stepSize="1"
-            android:value="95" />
+            android:max="95" />
 
         <View android:layout_width="match_parent" android:layout_height="32dp" />
 
-        <com.google.android.material.materialswitch.MaterialSwitch
+        <Switch
             android:id="@+id/autoBrightnessSwitch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -172,7 +166,7 @@
 
         <View android:layout_width="match_parent" android:layout_height="32dp" />
 
-        <com.google.android.material.materialswitch.MaterialSwitch
+        <Switch
             android:id="@+id/torchSwitch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -197,14 +191,11 @@
             android:textSize="14sp"
             android:text="level 1" />
 
-        <com.google.android.material.slider.Slider
+        <SeekBar
             android:id="@+id/torchSlider"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:valueFrom="1"
-            android:valueTo="5"
-            android:stepSize="1"
-            android:value="1" />
+            android:max="4" />
 
         <View android:layout_width="match_parent" android:layout_height="32dp" />
 
