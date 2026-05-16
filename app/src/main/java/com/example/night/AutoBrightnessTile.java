@@ -1,6 +1,7 @@
 package com.example.night;
 
 import android.graphics.drawable.Icon;
+import android.os.Build;
 import android.provider.Settings;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
@@ -72,6 +73,9 @@ public class AutoBrightnessTile extends TileService {
         if (icon == null) icon = Icon.createWithResource(this, R.drawable.ic_tile_autobrightness);
         t.setState(effectiveAuto() ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         t.setLabel("Auto brightness");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            t.setSubtitle(NightService.pendingAutoBrightness() != null ? "deferred" : null);
+        }
         t.setIcon(icon);
         t.updateTile();
     }

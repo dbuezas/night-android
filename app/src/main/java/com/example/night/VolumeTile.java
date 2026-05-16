@@ -1,10 +1,13 @@
 package com.example.night;
 
 import android.graphics.drawable.Icon;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
+
+import java.util.Locale;
 
 public class VolumeTile extends TileService {
     private static volatile VolumeTile instance;
@@ -51,6 +54,9 @@ public class VolumeTile extends TileService {
         if (icon == null) icon = Icon.createWithResource(this, R.drawable.ic_tile_volume);
         t.setState(on ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         t.setLabel("Night volume");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            t.setSubtitle(on ? String.format(Locale.US, "%.1f dB", Prefs.volumeDb(this)) : null);
+        }
         t.setIcon(icon);
         t.updateTile();
     }

@@ -12,6 +12,12 @@ public final class Prefs {
     private static final String TORCH_LEVEL = "torch_level";
     private static final String TORCH_ON = "torch_on";
     private static final String TILES_PROMPTED = "tiles_prompted";
+    private static final String AUTO_OFF_ON_LIGHT = "auto_off_on_light";
+    private static final String LIGHT_THRESHOLD = "light_threshold_lux";
+    private static final String AUTO_OFF_HOURS = "auto_off_hours";
+    private static final String AUTO_OFF_SCREEN_HOURS = "auto_off_screen_hours";
+    private static final String AUTO_OFF_VOLUME_HOURS = "auto_off_volume_hours";
+    private static final String TORCH_OFF_WITH_VOLUME = "torch_off_with_volume";
 
     private Prefs() {}
 
@@ -26,6 +32,16 @@ public final class Prefs {
     public static int torchLevel(Context c) { return p(c).getInt(TORCH_LEVEL, 1); }
     public static boolean torchOn(Context c) { return p(c).getBoolean(TORCH_ON, false); }
     public static boolean tilesPrompted(Context c) { return p(c).getBoolean(TILES_PROMPTED, false); }
+    public static boolean autoOffOnLight(Context c) { return p(c).getBoolean(AUTO_OFF_ON_LIGHT, true); }
+    public static int lightThreshold(Context c) { return p(c).getInt(LIGHT_THRESHOLD, 100); }
+    public static int autoOffHours(Context c) { return p(c).getInt(AUTO_OFF_HOURS, 5); }
+    public static int autoOffScreenHours(Context c) {
+        return p(c).getInt(AUTO_OFF_SCREEN_HOURS, autoOffHours(c));
+    }
+    public static int autoOffVolumeHours(Context c) {
+        return p(c).getInt(AUTO_OFF_VOLUME_HOURS, autoOffHours(c));
+    }
+    public static boolean torchOffWithVolume(Context c) { return p(c).getBoolean(TORCH_OFF_WITH_VOLUME, false); }
 
     public static void setScreenAlpha(Context c, float v) { p(c).edit().putFloat(SCREEN_ALPHA, v).apply(); }
     public static void setScreenOn(Context c, boolean v) { p(c).edit().putBoolean(SCREEN_ON, v).apply(); }
@@ -34,4 +50,10 @@ public final class Prefs {
     public static void setTorchLevel(Context c, int v) { p(c).edit().putInt(TORCH_LEVEL, v).apply(); }
     public static void setTorchOn(Context c, boolean v) { p(c).edit().putBoolean(TORCH_ON, v).apply(); }
     public static void setTilesPrompted(Context c, boolean v) { p(c).edit().putBoolean(TILES_PROMPTED, v).apply(); }
+    public static void setAutoOffOnLight(Context c, boolean v) { p(c).edit().putBoolean(AUTO_OFF_ON_LIGHT, v).apply(); }
+    public static void setLightThreshold(Context c, int v) { p(c).edit().putInt(LIGHT_THRESHOLD, v).apply(); }
+    public static void setAutoOffHours(Context c, int v) { p(c).edit().putInt(AUTO_OFF_HOURS, v).apply(); }
+    public static void setAutoOffScreenHours(Context c, int v) { p(c).edit().putInt(AUTO_OFF_SCREEN_HOURS, v).apply(); }
+    public static void setAutoOffVolumeHours(Context c, int v) { p(c).edit().putInt(AUTO_OFF_VOLUME_HOURS, v).apply(); }
+    public static void setTorchOffWithVolume(Context c, boolean v) { p(c).edit().putBoolean(TORCH_OFF_WITH_VOLUME, v).apply(); }
 }

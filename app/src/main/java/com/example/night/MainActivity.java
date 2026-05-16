@@ -7,14 +7,21 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.ContentObserver;
 import android.graphics.drawable.Icon;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Parcelable;
 import android.provider.Settings;
+import android.service.quicksettings.TileService;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -31,7 +38,9 @@ public class MainActivity extends Activity {
     private Button enableButton;
     private Button appInfoButton;
     private Button writeSettingsButton;
-    private Button addTilesButton;
+    private Button addDisplayTilesButton;
+    private Button addVolumeTileButton;
+    private Button addTorchTileButton;
     private Switch volumeSwitch;
     private Switch screenSwitch;
     private Switch torchSwitch;
@@ -42,6 +51,31 @@ public class MainActivity extends Activity {
     private TextView volumeLabel;
     private TextView screenLabel;
     private TextView torchLabel;
+    private CheckBox autoOffOnLightCheck;
+    private CheckBox torchOffVolumeCheck;
+    private TextView tabDisplay;
+    private TextView tabVolume;
+    private TextView tabTorch;
+    private View sectionDisplay;
+    private View sectionVolume;
+    private View sectionTorch;
+    private TextView lightLabel;
+    private SeekBar lightSlider;
+    private TextView autoOffScreenLabel;
+    private SeekBar autoOffScreenSlider;
+    private TextView autoOffVolumeLabel;
+    private SeekBar autoOffVolumeSlider;
+
+    private SensorManager sensorManager;
+    private Sensor lightSensor;
+    private float lastLux = Float.NaN;
+    private final SensorEventListener uiLightListener = new SensorEventListener() {
+        @Override public void onSensorChanged(SensorEvent event) {
+            lastLux = event.values[0];
+            updateLightLabel();
+        }
+        @Override public void onAccuracyChanged(Sensor s, int accuracy) {}
+    };
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
@@ -71,7 +105,9 @@ public class MainActivity extends Activity {
         enableButton = findViewById(R.id.enableButton);
         appInfoButton = findViewById(R.id.appInfoButton);
         writeSettingsButton = findViewById(R.id.writeSettingsButton);
-        addTilesButton = findViewById(R.id.addTilesButton);
+        addDisplayTilesButton = findViewById(R.id.addDisplayTilesButton);
+        addVolumeTileButton = findViewById(R.id.addVolumeTileButton);
+        addTorchTileButton = findViewById(R.id.addTorchTileButton);
         volumeSwitch = findViewById(R.id.volumeSwitch);
         screenSwitch = findViewById(R.id.screenSwitch);
         torchSwitch = findViewById(R.id.torchSwitch);
@@ -82,6 +118,80 @@ public class MainActivity extends Activity {
         volumeLabel = findViewById(R.id.volumeLabel);
         screenLabel = findViewById(R.id.screenLabel);
         torchLabel = findViewById(R.id.torchLabel);
+        autoOffOnLightCheck = findViewById(R.id.autoOffOnLightCheck);
+        torchOffVolumeCheck = findViewById(R.id.torchOffVolumeCheck);
+        tabDisplay = findViewById(R.id.tabDisplay);
+        tabVolume = findViewById(R.id.tabVolume);
+        tabTorch = findViewById(R.id.tabTorch);
+        sectionDisplay = findViewById(R.id.sectionDisplay);
+        sectionVolume = findViewById(R.id.sectionVolume);
+        sectionTorch = findViewById(R.id.sectionTorch);
+
+        tabDisplay.setOnClickListener(v -> showTab(0));
+        tabVolume.setOnClickListener(v -> showTab(1));
+        tabTorch.setOnClickListener(v -> showTab(2));
+        showTab(tabFromIntent(getIntent()));
+
+        torchOffVolumeCheck.setChecked(Prefs.torchOffWithVolume(this));
+        torchOffVolumeCheck.setOnCheckedChangeListener((bv, on) -> {
+            if (Prefs.torchOffWithVolume(this) == on) return;
+            Prefs.setTorchOffWithVolume(this, on);
+        });
+        lightLabel = findViewById(R.id.lightLabel);
+        lightSlider = findViewById(R.id.lightSlider);
+        autoOffScreenLabel = findViewById(R.id.autoOffScreenLabel);
+        autoOffScreenSlider = findViewById(R.id.autoOffScreenSlider);
+        autoOffVolumeLabel = findViewById(R.id.autoOffVolumeLabel);
+        autoOffVolumeSlider = findViewById(R.id.autoOffVolumeSlider);
+
+        sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
+        if (sensorManager != null) lightSensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
+
+        autoOffOnLightCheck.setChecked(Prefs.autoOffOnLight(this));
+        lightSlider.setProgress(Math.max(0, Math.min(49, (Prefs.lightThreshold(this) - 10) / 10)));
+        applyLightControlsEnabled();
+        updateLightLabel();
+
+        autoOffOnLightCheck.setOnCheckedChangeListener((bv, on) -> {
+            if (Prefs.autoOffOnLight(this) == on) return;
+            Prefs.setAutoOffOnLight(this, on);
+            applyLightControlsEnabled();
+            NightService.refreshIfRunning();
+        });
+        lightSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
+                int lux = 10 + progress * 10;
+                if (Prefs.lightThreshold(MainActivity.this) == lux) { updateLightLabel(); return; }
+                Prefs.setLightThreshold(MainActivity.this, lux);
+                updateLightLabel();
+            }
+            @Override public void onStartTrackingTouch(SeekBar s) {}
+            @Override public void onStopTrackingTouch(SeekBar s) {}
+        });
+
+        autoOffScreenSlider.setProgress(Math.max(0, Math.min(11, Prefs.autoOffScreenHours(this) - 1)));
+        autoOffVolumeSlider.setProgress(Math.max(0, Math.min(11, Prefs.autoOffVolumeHours(this) - 1)));
+        updateAutoOffLabels();
+        autoOffScreenSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
+                int hours = progress + 1;
+                if (Prefs.autoOffScreenHours(MainActivity.this) == hours) { updateAutoOffLabels(); return; }
+                Prefs.setAutoOffScreenHours(MainActivity.this, hours);
+                updateAutoOffLabels();
+            }
+            @Override public void onStartTrackingTouch(SeekBar s) {}
+            @Override public void onStopTrackingTouch(SeekBar s) {}
+        });
+        autoOffVolumeSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
+                int hours = progress + 1;
+                if (Prefs.autoOffVolumeHours(MainActivity.this) == hours) { updateAutoOffLabels(); return; }
+                Prefs.setAutoOffVolumeHours(MainActivity.this, hours);
+                updateAutoOffLabels();
+            }
+            @Override public void onStartTrackingTouch(SeekBar s) {}
+            @Override public void onStopTrackingTouch(SeekBar s) {}
+        });
 
         torchSlider.setMax(Math.max(0, Math.max(1, Torch.maxLevel(this)) - 1));
 
@@ -190,27 +300,49 @@ public class MainActivity extends Activity {
                 Uri.parse("package:" + getPackageName())
             )));
 
-        addTilesButton.setOnClickListener(v -> promptForTiles(true));
+        addDisplayTilesButton.setOnClickListener(v -> promptForTiles(displayTiles(), true));
+        addVolumeTileButton.setOnClickListener(v -> promptForTiles(volumeTiles(), true));
+        addTorchTileButton.setOnClickListener(v -> promptForTiles(torchTiles(), true));
 
         if (!Prefs.tilesPrompted(this)) {
             Prefs.setTilesPrompted(this, true);
-            promptForTiles(false);
+            List<TileEntry> all = new ArrayList<>();
+            all.addAll(displayTiles());
+            all.addAll(volumeTiles());
+            all.addAll(torchTiles());
+            promptForTiles(all, false);
         }
 
-        addTilesButton.setVisibility(
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ? View.VISIBLE : View.GONE
-        );
+        int tileBtnVisibility =
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ? View.VISIBLE : View.GONE;
+        addDisplayTilesButton.setVisibility(tileBtnVisibility);
+        addVolumeTileButton.setVisibility(tileBtnVisibility);
+        addTorchTileButton.setVisibility(tileBtnVisibility);
     }
 
-    private void promptForTiles(boolean reportResults) {
+    private List<TileEntry> displayTiles() {
+        List<TileEntry> t = new ArrayList<>();
+        t.add(new TileEntry(ScreenTile.class, "Night screen", R.drawable.ic_tile_screen));
+        t.add(new TileEntry(AutoBrightnessTile.class, "Auto brightness", R.drawable.ic_tile_autobrightness));
+        return t;
+    }
+
+    private List<TileEntry> volumeTiles() {
+        List<TileEntry> t = new ArrayList<>();
+        t.add(new TileEntry(VolumeTile.class, "Night volume", R.drawable.ic_tile_volume));
+        return t;
+    }
+
+    private List<TileEntry> torchTiles() {
+        List<TileEntry> t = new ArrayList<>();
+        t.add(new TileEntry(TorchTile.class, "Night torch", R.drawable.ic_tile_torch));
+        return t;
+    }
+
+    private void promptForTiles(List<TileEntry> tiles, boolean reportResults) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
         StatusBarManager sbm = getSystemService(StatusBarManager.class);
         if (sbm == null) return;
-        List<TileEntry> tiles = new ArrayList<>();
-        tiles.add(new TileEntry(VolumeTile.class, "Night volume", R.drawable.ic_tile_volume));
-        tiles.add(new TileEntry(ScreenTile.class, "Night screen", R.drawable.ic_tile_screen));
-        tiles.add(new TileEntry(AutoBrightnessTile.class, "Auto brightness", R.drawable.ic_tile_autobrightness));
-        tiles.add(new TileEntry(TorchTile.class, "Night torch", R.drawable.ic_tile_torch));
         requestTilesSequentially(sbm, tiles, 0, new int[tiles.size()], reportResults);
     }
 
@@ -255,9 +387,58 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        showTab(tabFromIntent(intent));
+    }
+
+    private int tabFromIntent(Intent intent) {
+        if (intent == null) return 0;
+        if (!TileService.ACTION_QS_TILE_PREFERENCES.equals(intent.getAction())) return 0;
+        Parcelable comp = intent.getParcelableExtra(Intent.EXTRA_COMPONENT_NAME);
+        if (!(comp instanceof ComponentName)) return 0;
+        String cls = ((ComponentName) comp).getClassName();
+        if (cls.equals(VolumeTile.class.getName())) return 1;
+        if (cls.equals(TorchTile.class.getName())) return 2;
+        return 0;
+    }
+
+    private void showTab(int which) {
+        sectionDisplay.setVisibility(which == 0 ? View.VISIBLE : View.GONE);
+        sectionVolume.setVisibility(which == 1 ? View.VISIBLE : View.GONE);
+        sectionTorch.setVisibility(which == 2 ? View.VISIBLE : View.GONE);
+        int accent = 0xFF4CAF50;
+        int dim = 0x66FFFFFF;
+        tabDisplay.setTextColor(which == 0 ? accent : dim);
+        tabVolume.setTextColor(which == 1 ? accent : dim);
+        tabTorch.setTextColor(which == 2 ? accent : dim);
+    }
+
+    private void applyLightControlsEnabled() {
+        boolean on = autoOffOnLightCheck.isChecked();
+        lightSlider.setEnabled(on);
+        lightLabel.setEnabled(on);
+    }
+
+    private void updateLightLabel() {
+        int threshold = Prefs.lightThreshold(this);
+        String cur = Float.isNaN(lastLux) ? "—" : String.format(Locale.US, "%.0f", lastLux);
+        lightLabel.setText("threshold " + threshold + " lx  ·  current " + cur + " lx");
+    }
+
+    private void updateAutoOffLabels() {
+        autoOffScreenLabel.setText("Auto-off Night screen after " + Prefs.autoOffScreenHours(this) + " h of display off");
+        autoOffVolumeLabel.setText("Auto-off Night volume after " + Prefs.autoOffVolumeHours(this) + " h of display off");
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         TileWarmup.pokeAll(this);
+        if (sensorManager != null && lightSensor != null) {
+            sensorManager.registerListener(uiLightListener, lightSensor, SensorManager.SENSOR_DELAY_UI);
+        }
         permissionCard.setVisibility(isAccessibilityEnabled() ? View.GONE : View.VISIBLE);
         writeSettingsCard.setVisibility(Settings.System.canWrite(this) ? View.GONE : View.VISIBLE);
         getSharedPreferences("night", MODE_PRIVATE)
@@ -273,6 +454,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        if (sensorManager != null) sensorManager.unregisterListener(uiLightListener);
         getSharedPreferences("night", MODE_PRIVATE)
             .unregisterOnSharedPreferenceChangeListener(prefsListener);
         getContentResolver().unregisterContentObserver(brightnessModeObserver);

@@ -79,153 +79,267 @@
                 android:text="Open settings" />
         </LinearLayout>
 
-        <View android:layout_width="match_parent" android:layout_height="16dp" />
-
-        <Switch
-            android:id="@+id/volumeSwitch"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="20sp"
-            android:drawableStart="@drawable/ic_tile_volume"
-            android:drawablePadding="12dp"
-            android:text="Night volume" />
+            android:layout_marginTop="16dp"
+            android:orientation="horizontal">
 
-        <TextView
+            <TextView
+                android:id="@+id/tabDisplay"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="12dp"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:text="Display" />
+
+            <TextView
+                android:id="@+id/tabVolume"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="12dp"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:text="Volume" />
+
+            <TextView
+                android:id="@+id/tabTorch"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="12dp"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:text="Flashlight" />
+        </LinearLayout>
+
+        <View
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textSize="12sp"
-            android:alpha="0.7"
-            android:text="Compounds on top of normal device volume." />
-
-        <TextView
-            android:id="@+id/volumeLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textSize="14sp"
-            android:text="0.0 dB" />
-
-        <SeekBar
-            android:id="@+id/volumeSlider"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:max="40" />
-
-        <View android:layout_width="match_parent" android:layout_height="32dp" />
-
-        <Switch
-            android:id="@+id/screenSwitch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textSize="20sp"
-            android:drawableStart="@drawable/ic_tile_screen"
-            android:drawablePadding="12dp"
-            android:text="Night screen" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textSize="12sp"
-            android:alpha="0.7"
-            android:text="Sets minimum brightness and darkens on top of it." />
-
-        <TextView
-            android:id="@+id/screenLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textSize="14sp"
-            android:text="0%" />
-
-        <SeekBar
-            android:id="@+id/screenSlider"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:max="95" />
-
-        <View android:layout_width="match_parent" android:layout_height="32dp" />
-
-        <Switch
-            android:id="@+id/autoBrightnessSwitch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textSize="20sp"
-            android:drawableStart="@drawable/ic_tile_autobrightness"
-            android:drawablePadding="12dp"
-            android:text="Auto brightness" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textSize="12sp"
-            android:alpha="0.7"
-            android:text="Not active while Night screen is on." />
-
-        <View android:layout_width="match_parent" android:layout_height="32dp" />
-
-        <Switch
-            android:id="@+id/torchSwitch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textSize="20sp"
-            android:drawableStart="@drawable/ic_tile_torch"
-            android:drawablePadding="12dp"
-            android:text="Night torch" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textSize="12sp"
-            android:alpha="0.7"
-            android:text="With power control." />
-
-        <TextView
-            android:id="@+id/torchLabel"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textSize="14sp"
-            android:text="level 1" />
-
-        <SeekBar
-            android:id="@+id/torchSlider"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:max="4" />
-
-        <View android:layout_width="match_parent" android:layout_height="32dp" />
+            android:layout_height="1dp"
+            android:background="#33808080" />
 
         <LinearLayout
+            android:id="@+id/sectionDisplay"
             android:orientation="vertical"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#22808080"
-            android:padding="16dp">
+            android:layout_marginTop="16dp">
+
+            <Switch
+                android:id="@+id/screenSwitch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="20sp"
+                android:drawableStart="@drawable/ic_tile_screen"
+                android:drawablePadding="12dp"
+                android:text="Night screen" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                android:text="Quick Settings tiles" />
+                android:layout_marginTop="2dp"
+                android:textSize="12sp"
+                android:alpha="0.7"
+                android:text="Sets minimum brightness and darkens on top of it." />
 
             <TextView
-                android:layout_width="match_parent"
+                android:id="@+id/screenLabel"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:textSize="14sp"
-                android:text="Four tiles — Night volume, Night screen, Auto brightness, Night torch. Long-press a tile to open this screen and adjust its level." />
+                android:text="0%" />
 
-            <Button
-                android:id="@+id/addTilesButton"
+            <SeekBar
+                android:id="@+id/screenSlider"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Add tiles to Quick Settings" />
+                android:max="95" />
+
+            <CheckBox
+                android:id="@+id/autoOffOnLightCheck"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:textSize="14sp"
+                android:text="Disable Night screen when ambient light is bright" />
+
+            <TextView
+                android:id="@+id/lightLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textSize="14sp"
+                android:text="threshold 100 lx  ·  current — lx" />
+
+            <SeekBar
+                android:id="@+id/lightSlider"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="49" />
+
+            <TextView
+                android:id="@+id/autoOffScreenLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:textSize="14sp"
+                android:text="Auto-off Night screen after 5 h of display off" />
+
+            <SeekBar
+                android:id="@+id/autoOffScreenSlider"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="11" />
+
+            <View android:layout_width="match_parent" android:layout_height="24dp" />
+
+            <Switch
+                android:id="@+id/autoBrightnessSwitch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="20sp"
+                android:drawableStart="@drawable/ic_tile_autobrightness"
+                android:drawablePadding="12dp"
+                android:text="Auto brightness" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textSize="12sp"
+                android:alpha="0.7"
+                android:text="Not active while Night screen is on." />
+
+            <Button
+                android:id="@+id/addDisplayTilesButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Add Display tiles to Quick Settings" />
         </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/sectionVolume"
+            android:orientation="vertical"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:visibility="gone">
+
+            <Switch
+                android:id="@+id/volumeSwitch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="20sp"
+                android:drawableStart="@drawable/ic_tile_volume"
+                android:drawablePadding="12dp"
+                android:text="Night volume" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textSize="12sp"
+                android:alpha="0.7"
+                android:text="Compounds on top of normal device volume." />
+
+            <TextView
+                android:id="@+id/volumeLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textSize="14sp"
+                android:text="0.0 dB" />
+
+            <SeekBar
+                android:id="@+id/volumeSlider"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="40" />
+
+            <TextView
+                android:id="@+id/autoOffVolumeLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:textSize="14sp"
+                android:text="Auto-off Night volume after 5 h of display off" />
+
+            <SeekBar
+                android:id="@+id/autoOffVolumeSlider"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="11" />
+
+            <Button
+                android:id="@+id/addVolumeTileButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Add Volume tile to Quick Settings" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/sectionTorch"
+            android:orientation="vertical"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:visibility="gone">
+
+            <Switch
+                android:id="@+id/torchSwitch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="20sp"
+                android:drawableStart="@drawable/ic_tile_torch"
+                android:drawablePadding="12dp"
+                android:text="Night torch" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textSize="12sp"
+                android:alpha="0.7"
+                android:text="With power control." />
+
+            <TextView
+                android:id="@+id/torchLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textSize="14sp"
+                android:text="level 1" />
+
+            <SeekBar
+                android:id="@+id/torchSlider"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="4" />
+
+            <CheckBox
+                android:id="@+id/torchOffVolumeCheck"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:textSize="14sp"
+                android:text="Turn off Night torch when a volume key is pressed" />
+
+            <Button
+                android:id="@+id/addTorchTileButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Add Flashlight tile to Quick Settings" />
+        </LinearLayout>
+
     </LinearLayout>
 </ScrollView>

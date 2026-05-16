@@ -1,6 +1,7 @@
 package com.example.night;
 
 import android.graphics.drawable.Icon;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.service.quicksettings.Tile;
@@ -56,6 +57,11 @@ public class TorchTile extends TileService {
         else state = Tile.STATE_INACTIVE;
         t.setState(state);
         t.setLabel("Night torch");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            int max = Math.max(1, Torch.maxLevel(this));
+            int lvl = Math.max(1, Math.min(max, Prefs.torchLevel(this)));
+            t.setSubtitle(on ? ("L" + lvl + "/" + max) : null);
+        }
         t.setIcon(icon);
         t.updateTile();
     }
