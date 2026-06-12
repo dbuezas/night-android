@@ -17,7 +17,8 @@ public final class Prefs {
     private static final String AUTO_OFF_HOURS = "auto_off_hours";
     private static final String AUTO_OFF_SCREEN_HOURS = "auto_off_screen_hours";
     private static final String AUTO_OFF_VOLUME_HOURS = "auto_off_volume_hours";
-    private static final String TORCH_OFF_WITH_VOLUME = "torch_off_with_volume";
+    private static final String TORCH_ON_VOLUME_CHORD = "torch_on_volume_chord";
+    private static final String TORCH_VOLUME_BRIGHTNESS = "torch_volume_brightness";
 
     private Prefs() {}
 
@@ -41,7 +42,8 @@ public final class Prefs {
     public static int autoOffVolumeHours(Context c) {
         return p(c).getInt(AUTO_OFF_VOLUME_HOURS, autoOffHours(c));
     }
-    public static boolean torchOffWithVolume(Context c) { return p(c).getBoolean(TORCH_OFF_WITH_VOLUME, false); }
+    public static boolean torchOnVolumeChord(Context c) { return p(c).getBoolean(TORCH_ON_VOLUME_CHORD, false); }
+    public static boolean torchVolumeBrightness(Context c) { return p(c).getBoolean(TORCH_VOLUME_BRIGHTNESS, false); }
 
     public static void setScreenAlpha(Context c, float v) { p(c).edit().putFloat(SCREEN_ALPHA, v).apply(); }
     public static void setScreenOn(Context c, boolean v) { p(c).edit().putBoolean(SCREEN_ON, v).apply(); }
@@ -55,5 +57,6 @@ public final class Prefs {
     public static void setAutoOffHours(Context c, int v) { p(c).edit().putInt(AUTO_OFF_HOURS, v).apply(); }
     public static void setAutoOffScreenHours(Context c, int v) { p(c).edit().putInt(AUTO_OFF_SCREEN_HOURS, v).apply(); }
     public static void setAutoOffVolumeHours(Context c, int v) { p(c).edit().putInt(AUTO_OFF_VOLUME_HOURS, v).apply(); }
-    public static void setTorchOffWithVolume(Context c, boolean v) { p(c).edit().putBoolean(TORCH_OFF_WITH_VOLUME, v).apply(); }
+    public static void setTorchOnVolumeChord(Context c, boolean v) { p(c).edit().putBoolean(TORCH_ON_VOLUME_CHORD, v).apply(); }
+    public static void setTorchVolumeBrightness(Context c, boolean v) { p(c).edit().putBoolean(TORCH_VOLUME_BRIGHTNESS, v).apply(); }
 }

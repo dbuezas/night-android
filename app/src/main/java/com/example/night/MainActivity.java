@@ -52,7 +52,8 @@ public class MainActivity extends Activity {
     private TextView screenLabel;
     private TextView torchLabel;
     private CheckBox autoOffOnLightCheck;
-    private CheckBox torchOffVolumeCheck;
+    private CheckBox torchOnChordCheck;
+    private CheckBox torchBrightnessVolumeCheck;
     private TextView tabDisplay;
     private TextView tabVolume;
     private TextView tabTorch;
@@ -119,7 +120,18 @@ public class MainActivity extends Activity {
         screenLabel = findViewById(R.id.screenLabel);
         torchLabel = findViewById(R.id.torchLabel);
         autoOffOnLightCheck = findViewById(R.id.autoOffOnLightCheck);
-        torchOffVolumeCheck = findViewById(R.id.torchOffVolumeCheck);
+        torchOnChordCheck = findViewById(R.id.torchOnChordCheck);
+        torchOnChordCheck.setChecked(Prefs.torchOnVolumeChord(this));
+        torchOnChordCheck.setOnCheckedChangeListener((bv, on) -> {
+            if (Prefs.torchOnVolumeChord(this) == on) return;
+            Prefs.setTorchOnVolumeChord(this, on);
+        });
+        torchBrightnessVolumeCheck = findViewById(R.id.torchBrightnessVolumeCheck);
+        torchBrightnessVolumeCheck.setChecked(Prefs.torchVolumeBrightness(this));
+        torchBrightnessVolumeCheck.setOnCheckedChangeListener((bv, on) -> {
+            if (Prefs.torchVolumeBrightness(this) == on) return;
+            Prefs.setTorchVolumeBrightness(this, on);
+        });
         tabDisplay = findViewById(R.id.tabDisplay);
         tabVolume = findViewById(R.id.tabVolume);
         tabTorch = findViewById(R.id.tabTorch);
@@ -132,11 +144,6 @@ public class MainActivity extends Activity {
         tabTorch.setOnClickListener(v -> showTab(2));
         showTab(tabFromIntent(getIntent()));
 
-        torchOffVolumeCheck.setChecked(Prefs.torchOffWithVolume(this));
-        torchOffVolumeCheck.setOnCheckedChangeListener((bv, on) -> {
-            if (Prefs.torchOffWithVolume(this) == on) return;
-            Prefs.setTorchOffWithVolume(this, on);
-        });
         lightLabel = findViewById(R.id.lightLabel);
         lightSlider = findViewById(R.id.lightSlider);
         autoOffScreenLabel = findViewById(R.id.autoOffScreenLabel);
@@ -409,7 +416,12 @@ public class MainActivity extends Activity {
         sectionVolume.setVisibility(which == 1 ? View.VISIBLE : View.GONE);
         sectionTorch.setVisibility(which == 2 ? View.VISIBLE : View.GONE);
         int accent = 0xFF4CAF50;
-        int dim = 0x66FFFFFF;
+        int dim = getColor(android.R.color.tertiary_text_dark);
+        // Use theme-aware secondary text color (resolves correctly in light/dark).
+        android.util.TypedValue tv = new android.util.TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.textColorSecondary, tv, true)) {
+            dim = (tv.resourceId != 0) ? getColor(tv.resourceId) : tv.data;
+        }
         tabDisplay.setTextColor(which == 0 ? accent : dim);
         tabVolume.setTextColor(which == 1 ? accent : dim);
         tabTorch.setTextColor(which == 2 ? accent : dim);

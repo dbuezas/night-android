@@ -326,12 +326,19 @@
                 android:max="4" />
 
             <CheckBox
-                android:id="@+id/torchOffVolumeCheck"
+                android:id="@+id/torchOnChordCheck"
+                android:layout_marginTop="12dp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
                 android:textSize="14sp"
-                android:text="Turn off Night torch when a volume key is pressed" />
+                android:text="Toggle Night torch when both volume keys are pressed at the same time (display must be on)" />
+
+            <CheckBox
+                android:id="@+id/torchBrightnessVolumeCheck"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="14sp"
+                android:text="Adjust Night torch brightness with volume keys (while torch is on, display must be on)" />
 
             <Button
                 android:id="@+id/addTorchTileButton"

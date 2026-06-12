@@ -25,6 +25,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.util.Log;
 import android.service.quicksettings.TileService;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -91,6 +92,8 @@ public class NightService extends AccessibilityService {
         });
     }
 
+    private static final String TAG = "NightSvc";
+
     public static void refreshIfRunning() {
         NightService i = sInstance;
         if (i != null) i.refresh();
@@ -122,22 +125,27 @@ public class NightService extends AccessibilityService {
     private long lightSettleUntil = 0L;
     private float lastLux = Float.NaN;
 
-    private final Runnable evaluateLight = new Runnable() {
+    private void disableForLight() {
+        int threshold = Prefs.lightThreshold(NightService.this);
+        Prefs.setScreenOn(NightService.this, false);
+        refresh();
+        ScreenTile.refreshIfListening();
+        toast("Night screen off — ambient light (" + (int) lastLux + " > " + threshold + ")");
+        try {
+            TileService.requestListeningState(
+                NightService.this,
+                new ComponentName(NightService.this, ScreenTile.class)
+            );
+        } catch (Throwable ignored) {}
+    }
+
+    private final Runnable settleExpiryCheck = new Runnable() {
         @Override public void run() {
-            if (!Prefs.screenOn(NightService.this)) return;
-            if (!Prefs.autoOffOnLight(NightService.this)) return;
+            if (!Prefs.screenOn(NightService.this)
+                || !Prefs.autoOffOnLight(NightService.this)) return;
             if (Float.isNaN(lastLux)) return;
             if (lastLux < Prefs.lightThreshold(NightService.this)) return;
-            Prefs.setScreenOn(NightService.this, false);
-            refresh();
-            ScreenTile.refreshIfListening();
-            toast("Night screen off — ambient light");
-            try {
-                TileService.requestListeningState(
-                    NightService.this,
-                    new ComponentName(NightService.this, ScreenTile.class)
-                );
-            } catch (Throwable ignored) {}
+            disableForLight();
         }
     };
 
@@ -145,7 +153,10 @@ public class NightService extends AccessibilityService {
         @Override public void onSensorChanged(SensorEvent event) {
             lastLux = event.values[0];
             if (SystemClock.elapsedRealtime() < lightSettleUntil) return;
-            evaluateLight.run();
+            if (!Prefs.screenOn(NightService.this)
+                || !Prefs.autoOffOnLight(NightService.this)) return;
+            if (lastLux < Prefs.lightThreshold(NightService.this)) return;
+            disableForLight();
         }
         @Override public void onAccuracyChanged(Sensor s, int accuracy) {}
     };
@@ -164,20 +175,35 @@ public class NightService extends AccessibilityService {
             String action = intent.getAction();
             if (Intent.ACTION_SCREEN_OFF.equals(action)) {
                 lastScreenOffElapsed = SystemClock.elapsedRealtime();
+                unregisterLightListener();
+                // Drop any in-flight brightness verification: while the screen
+                // is off, OEM AOD / sensors may nudge brightness — that's
+                // never a user override.
+                uiHandler.removeCallbacks(verifyBrightnessChange);
             } else if (Intent.ACTION_SCREEN_ON.equals(action)) {
+                if (Prefs.screenOn(NightService.this)) {
+                    observerSettleUntil = SystemClock.elapsedRealtime() + 4000;
+                }
+                // Drop any pending verification scheduled before this SCREEN_ON
+                // (would otherwise race past the new settle window).
+                uiHandler.removeCallbacks(verifyBrightnessChange);
+                updateLightListener();
                 long off = lastScreenOffElapsed;
                 lastScreenOffElapsed = 0L;
                 if (off <= 0L) return;
                 long elapsedMs = SystemClock.elapsedRealtime() - off;
                 boolean screenOffNow = false;
                 boolean volumeOffNow = false;
+                Log.i(TAG, "elapsedMs=" + elapsedMs + " thrScreen=" + (Prefs.autoOffScreenHours(NightService.this) * 3600_000L) + " thrVolume=" + (Prefs.autoOffVolumeHours(NightService.this) * 3600_000L));
                 if (Prefs.screenOn(NightService.this)
                     && elapsedMs >= Prefs.autoOffScreenHours(NightService.this) * 3600_000L) {
+                    Log.i(TAG, "autoOff disabling screen");
                     Prefs.setScreenOn(NightService.this, false);
                     screenOffNow = true;
                 }
                 if (Prefs.volumeOn(NightService.this)
                     && elapsedMs >= Prefs.autoOffVolumeHours(NightService.this) * 3600_000L) {
+                    Log.i(TAG, "autoOff disabling volume");
                     Prefs.setVolumeOn(NightService.this, false);
                     volumeOffNow = true;
                 }
@@ -195,11 +221,8 @@ public class NightService extends AccessibilityService {
         }
     };
 
-    private boolean lastTorchEnabled = false;
     private final CameraManager.TorchCallback torchCallback = new CameraManager.TorchCallback() {
         @Override public void onTorchModeChanged(String cameraId, boolean enabled) {
-            boolean transitionedOn = enabled && !lastTorchEnabled;
-            lastTorchEnabled = enabled;
             TorchTile.available = true;
             if (Prefs.torchOn(NightService.this) != enabled) {
                 Prefs.setTorchOn(NightService.this, enabled);
@@ -211,12 +234,8 @@ public class NightService extends AccessibilityService {
                     new ComponentName(NightService.this, TorchTile.class)
                 );
             } catch (Throwable ignored) {}
-            if (transitionedOn && Prefs.torchOffWithVolume(NightService.this)) {
-                toast("Turn torch off with volume keys");
-            }
         }
         @Override public void onTorchModeUnavailable(String cameraId) {
-            lastTorchEnabled = false;
             TorchTile.available = false;
             if (Prefs.torchOn(NightService.this)) {
                 Prefs.setTorchOn(NightService.this, false);
@@ -231,6 +250,25 @@ public class NightService extends AccessibilityService {
         }
     };
 
+    private final Runnable verifyBrightnessChange = new Runnable() {
+        @Override public void run() {
+            if (!Prefs.screenOn(NightService.this)) return;
+            // Honor the settle window: if it was re-armed (e.g. by SCREEN_ON
+            // after this verify was scheduled), adopt the current value as the
+            // new baseline rather than treating it as a user override.
+            int cur = currentBrightness();
+            if (SystemClock.elapsedRealtime() < observerSettleUntil) {
+                brightnessSetByUs = cur;
+                return;
+            }
+            if (cur == brightnessSetByUs) return;
+            disabledByObserver = true;
+            Prefs.setScreenOn(NightService.this, false);
+            refresh();
+            ScreenTile.refreshIfListening();
+        }
+    };
+
     private final ContentObserver brightnessObserver =
         new ContentObserver(new Handler(Looper.getMainLooper())) {
             @Override public void onChange(boolean selfChange) {
@@ -238,13 +276,19 @@ public class NightService extends AccessibilityService {
                 int cur = currentBrightness();
                 if (SystemClock.elapsedRealtime() < observerSettleUntil) {
                     brightnessSetByUs = cur;
+                    uiHandler.removeCallbacks(verifyBrightnessChange);
                     return;
                 }
-                if (cur == brightnessSetByUs) return;
-                disabledByObserver = true;
-                Prefs.setScreenOn(NightService.this, false);
-                refresh();
-                ScreenTile.refreshIfListening();
+                if (cur == brightnessSetByUs) {
+                    // Returned to baseline → cancel any pending disable. Brief
+                    // pulses from the fingerprint scanner, wake animations, etc.
+                    // self-cancel this way.
+                    uiHandler.removeCallbacks(verifyBrightnessChange);
+                    return;
+                }
+                // Only disable if the change persists 1 s later.
+                uiHandler.removeCallbacks(verifyBrightnessChange);
+                uiHandler.postDelayed(verifyBrightnessChange, 1000);
             }
         };
 
@@ -268,31 +312,152 @@ public class NightService extends AccessibilityService {
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {}
     @Override public void onInterrupt() {}
 
-    private int swallowedKey = -1;
+    private boolean volUpHeld = false;
+    private boolean volDownHeld = false;
+    private long volUpFirstDownAt = 0L;
+    private long volDownFirstDownAt = 0L;
+    private boolean swallowVolUpUp = false;
+    private boolean swallowVolDownUp = false;
+    private static final long CHORD_WINDOW_MS = 150L;
+    private static final long RAMP_INITIAL_DELAY_MS = 300L;
+    private static final long RAMP_INTERVAL_MS = 100L;
+
+    private final Runnable volUpRamp = new Runnable() {
+        @Override public void run() {
+            if (!volUpHeld) return;
+            if (!Prefs.torchOn(NightService.this)
+                || !Prefs.torchVolumeBrightness(NightService.this)) return;
+            adjustTorchLevel(true);
+            uiHandler.postDelayed(this, RAMP_INTERVAL_MS);
+        }
+    };
+    private final Runnable volDownRamp = new Runnable() {
+        @Override public void run() {
+            if (!volDownHeld) return;
+            if (!Prefs.torchOn(NightService.this)
+                || !Prefs.torchVolumeBrightness(NightService.this)) return;
+            adjustTorchLevel(false);
+            uiHandler.postDelayed(this, RAMP_INTERVAL_MS);
+        }
+    };
+
+    private final Runnable applyVolUpBrightness = new Runnable() {
+        @Override public void run() {
+            if (!Prefs.torchOn(NightService.this)
+                || !Prefs.torchVolumeBrightness(NightService.this)) return;
+            adjustTorchLevel(true);
+            toast("Night App: torch brighter");
+            if (volUpHeld) uiHandler.postDelayed(volUpRamp, RAMP_INITIAL_DELAY_MS);
+        }
+    };
+    private final Runnable applyVolDownBrightness = new Runnable() {
+        @Override public void run() {
+            if (!Prefs.torchOn(NightService.this)
+                || !Prefs.torchVolumeBrightness(NightService.this)) return;
+            adjustTorchLevel(false);
+            toast("Night App: torch dimmer");
+            if (volDownHeld) uiHandler.postDelayed(volDownRamp, RAMP_INITIAL_DELAY_MS);
+        }
+    };
+
+    private void adjustTorchLevel(boolean up) {
+        int max = Math.max(1, Torch.maxLevel(this));
+        int lvl = Math.max(1, Math.min(max, Prefs.torchLevel(this)));
+        int newLvl = up ? Math.min(max, lvl + 1) : Math.max(1, lvl - 1);
+        if (newLvl != lvl) {
+            Prefs.setTorchLevel(this, newLvl);
+            try { Torch.apply(this); } catch (Throwable ignored) {}
+            TorchTile.refreshIfListening();
+        }
+    }
 
     @Override
     protected boolean onKeyEvent(KeyEvent event) {
         int code = event.getKeyCode();
-        if (code != KeyEvent.KEYCODE_VOLUME_UP && code != KeyEvent.KEYCODE_VOLUME_DOWN) return false;
+        boolean isUp = code == KeyEvent.KEYCODE_VOLUME_UP;
+        boolean isDown = code == KeyEvent.KEYCODE_VOLUME_DOWN;
+        if (!isUp && !isDown) return false;
         int action = event.getAction();
+
+        long now = SystemClock.elapsedRealtime();
+
         if (action == KeyEvent.ACTION_DOWN) {
-            if (!Prefs.torchOffWithVolume(this)) return false;
-            if (!Prefs.torchOn(this)) return false;
-            Prefs.setTorchOn(this, false);
-            try { Torch.apply(this); } catch (Throwable ignored) {}
-            TorchTile.refreshIfListening();
-            try {
-                TileService.requestListeningState(
-                    this, new ComponentName(this, TorchTile.class)
-                );
-            } catch (Throwable ignored) {}
-            toast("Night torch off — volume key");
-            swallowedKey = code;
-            return true;
+            boolean firstDown = event.getRepeatCount() == 0;
+            if (firstDown) {
+                if (isUp) { volUpHeld = true; volUpFirstDownAt = now; }
+                else { volDownHeld = true; volDownFirstDownAt = now; }
+
+                // Chord: both keys currently held AND both pressed within
+                // CHORD_WINDOW_MS of each other.
+                if (Prefs.torchOnVolumeChord(this) && volUpHeld && volDownHeld) {
+                    long otherFirst = isUp ? volDownFirstDownAt : volUpFirstDownAt;
+                    if (otherFirst > 0 && now - otherFirst <= CHORD_WINDOW_MS) {
+                        // Cancel any pending brightness adjustments / ramps so a
+                        // chord-off doesn't drift the torch level.
+                        uiHandler.removeCallbacks(applyVolUpBrightness);
+                        uiHandler.removeCallbacks(applyVolDownBrightness);
+                        uiHandler.removeCallbacks(volUpRamp);
+                        uiHandler.removeCallbacks(volDownRamp);
+                        boolean wasOn = Prefs.torchOn(this);
+                        Prefs.setTorchOn(this, !wasOn);
+                        try { Torch.apply(this); } catch (Throwable ignored) {}
+                        TorchTile.refreshIfListening();
+                        try {
+                            TileService.requestListeningState(
+                                this, new ComponentName(this, TorchTile.class)
+                            );
+                        } catch (Throwable ignored) {}
+                        toast("Night App: torch " + (wasOn ? "off" : "on"));
+                        if (wasOn) {
+                            if (isUp) swallowVolUpUp = true; else swallowVolDownUp = true;
+                            return true;
+                        }
+                        return false;
+                    }
+                }
+
+                // Brightness adjust when torch is on. If chord pref is also on,
+                // defer the adjust so a chord arriving within CHORD_WINDOW_MS
+                // can cancel it.
+                if (Prefs.torchOn(this) && Prefs.torchVolumeBrightness(this)) {
+                    if (Prefs.torchOnVolumeChord(this)) {
+                        Runnable apply = isUp ? applyVolUpBrightness : applyVolDownBrightness;
+                        uiHandler.removeCallbacks(apply);
+                        uiHandler.postDelayed(apply, CHORD_WINDOW_MS);
+                    } else {
+                        adjustTorchLevel(isUp);
+                        toast("Night App: torch " + (isUp ? "brighter" : "dimmer"));
+                        Runnable ramp = isUp ? volUpRamp : volDownRamp;
+                        uiHandler.removeCallbacks(ramp);
+                        uiHandler.postDelayed(ramp, RAMP_INITIAL_DELAY_MS);
+                    }
+                    if (isUp) swallowVolUpUp = true; else swallowVolDownUp = true;
+                    return true;
+                }
+
+                return false;
+            }
+
+            // Repeat DOWN: consume only when torch is on (so the system doesn't
+            // also ramp volume while brightness is being ramped).
+            if (Prefs.torchOn(this) && Prefs.torchVolumeBrightness(this)) {
+                return true;
+            }
+            return false;
         }
-        if (action == KeyEvent.ACTION_UP && code == swallowedKey) {
-            swallowedKey = -1;
-            return true;
+
+        if (action == KeyEvent.ACTION_UP) {
+            if (isUp) {
+                volUpHeld = false;
+                volUpFirstDownAt = 0L;
+                uiHandler.removeCallbacks(volUpRamp);
+            } else {
+                volDownHeld = false;
+                volDownFirstDownAt = 0L;
+                uiHandler.removeCallbacks(volDownRamp);
+            }
+            if (isUp && swallowVolUpUp) { swallowVolUpUp = false; return true; }
+            if (isDown && swallowVolDownUp) { swallowVolDownUp = false; return true; }
         }
         return false;
     }
@@ -337,7 +502,8 @@ public class NightService extends AccessibilityService {
             lastLux = Float.NaN;
             lightSettleUntil = SystemClock.elapsedRealtime() + 1000;
             sensorManager.registerListener(lightListener, lightSensor, SensorManager.SENSOR_DELAY_NORMAL);
-            uiHandler.postDelayed(evaluateLight, 1000);
+            uiHandler.removeCallbacks(settleExpiryCheck);
+            uiHandler.postDelayed(settleExpiryCheck, 1000);
             lightListenerRegistered = true;
         } catch (Throwable ignored) {}
     }
@@ -345,7 +511,7 @@ public class NightService extends AccessibilityService {
     private void unregisterLightListener() {
         if (!lightListenerRegistered) return;
         try { sensorManager.unregisterListener(lightListener); } catch (Throwable ignored) {}
-        uiHandler.removeCallbacks(evaluateLight);
+        uiHandler.removeCallbacks(settleExpiryCheck);
         lightListenerRegistered = false;
     }
 
@@ -429,6 +595,7 @@ public class NightService extends AccessibilityService {
     }
 
     private void onScreenEnabled() {
+        Log.i(TAG, "onScreenEnabled");
         if (Settings.System.canWrite(this)) {
             try {
                 savedBrightness = Settings.System.getInt(
@@ -446,7 +613,10 @@ public class NightService extends AccessibilityService {
                 brightnessSetByUs = currentBrightness();
             } catch (Throwable ignored) {}
         }
-        observerSettleUntil = SystemClock.elapsedRealtime() + 1500;
+        // Some OEM services nudge SCREEN_BRIGHTNESS shortly after we set it
+        // to 0 (e.g., enforcing a "minimum visible" value of 1). Keep this
+        // window wide enough to absorb that initial bounce.
+        observerSettleUntil = SystemClock.elapsedRealtime() + 4000;
         try {
             getContentResolver().registerContentObserver(
                 Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS),
@@ -457,6 +627,8 @@ public class NightService extends AccessibilityService {
     }
 
     private void onScreenDisabled() {
+        Log.i(TAG, "onScreenDisabled disabledByObserver=" + disabledByObserver);
+        uiHandler.removeCallbacks(verifyBrightnessChange);
         try { getContentResolver().unregisterContentObserver(brightnessObserver); } catch (Throwable ignored) {}
         if (Settings.System.canWrite(this)) {
             try {

@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.Night" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:colorAccent">#4CAF50</item>
+    </style>
+    <style name="Theme.Night.Dialog" parent="android:Theme.DeviceDefault.Dialog.NoActionBar">
+        <item name="android:colorAccent">#4CAF50</item>
+    </style>
+</resources>
