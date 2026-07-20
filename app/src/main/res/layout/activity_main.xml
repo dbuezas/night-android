@@ -182,7 +182,7 @@
                 android:id="@+id/lightSlider"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:max="49" />
+                android:max="199" />
 
             <TextView
                 android:id="@+id/autoOffScreenLabel"

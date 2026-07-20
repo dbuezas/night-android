@@ -155,7 +155,7 @@ public class MainActivity extends Activity {
         if (sensorManager != null) lightSensor = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
 
         autoOffOnLightCheck.setChecked(Prefs.autoOffOnLight(this));
-        lightSlider.setProgress(Math.max(0, Math.min(49, (Prefs.lightThreshold(this) - 10) / 10)));
+        lightSlider.setProgress(Math.max(0, Math.min(199, Prefs.lightThreshold(this) - 1)));
         applyLightControlsEnabled();
         updateLightLabel();
 
@@ -167,7 +167,7 @@ public class MainActivity extends Activity {
         });
         lightSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
-                int lux = 10 + progress * 10;
+                int lux = progress + 1;
                 if (Prefs.lightThreshold(MainActivity.this) == lux) { updateLightLabel(); return; }
                 Prefs.setLightThreshold(MainActivity.this, lux);
                 updateLightLabel();

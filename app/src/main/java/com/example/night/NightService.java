@@ -32,6 +32,9 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 public class NightService extends AccessibilityService {
@@ -45,35 +48,83 @@ public class NightService extends AccessibilityService {
     private CameraManager cameraManager;
 
     private final Handler uiHandler = new Handler(Looper.getMainLooper());
-    private TextView toastView;
+    private ViewGroup toastRoot;
+    private TextView toastText;
+    private ProgressBar toastBar;
     private final Runnable removeToast = () -> {
-        if (toastView != null) {
-            try { wm.removeView(toastView); } catch (Throwable ignored) {}
-            toastView = null;
+        if (toastRoot != null) {
+            try { wm.removeView(toastRoot); } catch (Throwable ignored) {}
+            toastRoot = null;
+            toastText = null;
+            toastBar = null;
         }
     };
+
     private void toast(String msg) {
+        showToast(msg, -1, 0);
+    }
+
+    private void toastWithBar(String msg, int progress, int max) {
+        showToast(msg, progress, max);
+    }
+
+    private void showToast(String msg, int progress, int max) {
         uiHandler.post(() -> {
             uiHandler.removeCallbacks(removeToast);
-            if (toastView != null) {
-                try { wm.removeView(toastView); } catch (Throwable ignored) {}
-                toastView = null;
+            // Reuse the existing toast if one is showing — avoids the
+            // add/remove flicker when we update rapidly (e.g. torch ramp).
+            if (toastRoot != null) {
+                toastText.setText(msg);
+                if (progress >= 0 && max > 0) {
+                    toastBar.setMax(max);
+                    toastBar.setProgress(progress);
+                    toastBar.setVisibility(View.VISIBLE);
+                } else {
+                    toastBar.setVisibility(View.GONE);
+                }
+                uiHandler.postDelayed(removeToast, 3000);
+                return;
             }
             if (wm == null) return;
+            float density = getResources().getDisplayMetrics().density;
+
+            LinearLayout root = new LinearLayout(this);
+            root.setOrientation(LinearLayout.VERTICAL);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0xFFBDBDBD);
+            bg.setCornerRadius(density * 20);
+            root.setBackground(bg);
+            int padH = (int) (density * 24);
+            int padV = (int) (density * 14);
+            root.setPadding(padH, padV, padH, padV);
+            root.setElevation(density * 8);
+
             TextView tv = new TextView(this);
             tv.setText(msg);
             tv.setTextColor(0xFF000000);
             tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            float density = getResources().getDisplayMetrics().density;
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xFFBDBDBD);
-            bg.setCornerRadius(density * 20);
-            tv.setBackground(bg);
-            int padH = (int) (density * 24);
-            int padV = (int) (density * 14);
-            tv.setPadding(padH, padV, padH, padV);
             tv.setTextSize(18);
-            tv.setElevation(density * 8);
+            root.addView(tv, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ));
+
+            ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            bar.setIndeterminate(false);
+            LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
+                (int) (density * 220),
+                (int) (density * 8)
+            );
+            barLp.topMargin = (int) (density * 10);
+            root.addView(bar, barLp);
+            if (progress >= 0 && max > 0) {
+                bar.setMax(max);
+                bar.setProgress(progress);
+                bar.setVisibility(View.VISIBLE);
+            } else {
+                bar.setVisibility(View.GONE);
+            }
+
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -83,10 +134,12 @@ public class NightService extends AccessibilityService {
                 PixelFormat.TRANSLUCENT
             );
             lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-            lp.y = (int) (getResources().getDisplayMetrics().density * 120);
+            lp.y = (int) (density * 120);
             try {
-                wm.addView(tv, lp);
-                toastView = tv;
+                wm.addView(root, lp);
+                toastRoot = root;
+                toastText = tv;
+                toastBar = bar;
                 uiHandler.postDelayed(removeToast, 3000);
             } catch (Throwable ignored) {}
         });
@@ -328,6 +381,7 @@ public class NightService extends AccessibilityService {
             if (!Prefs.torchOn(NightService.this)
                 || !Prefs.torchVolumeBrightness(NightService.this)) return;
             adjustTorchLevel(true);
+            toastTorchLevel();
             uiHandler.postDelayed(this, RAMP_INTERVAL_MS);
         }
     };
@@ -337,16 +391,23 @@ public class NightService extends AccessibilityService {
             if (!Prefs.torchOn(NightService.this)
                 || !Prefs.torchVolumeBrightness(NightService.this)) return;
             adjustTorchLevel(false);
+            toastTorchLevel();
             uiHandler.postDelayed(this, RAMP_INTERVAL_MS);
         }
     };
+
+    private void toastTorchLevel() {
+        int max = Math.max(1, Torch.maxLevel(this));
+        int lvl = Math.max(1, Math.min(max, Prefs.torchLevel(this)));
+        toastWithBar("Night App: torch " + lvl + "/" + max, lvl, max);
+    }
 
     private final Runnable applyVolUpBrightness = new Runnable() {
         @Override public void run() {
             if (!Prefs.torchOn(NightService.this)
                 || !Prefs.torchVolumeBrightness(NightService.this)) return;
             adjustTorchLevel(true);
-            toast("Night App: torch brighter");
+            toastTorchLevel();
             if (volUpHeld) uiHandler.postDelayed(volUpRamp, RAMP_INITIAL_DELAY_MS);
         }
     };
@@ -355,7 +416,7 @@ public class NightService extends AccessibilityService {
             if (!Prefs.torchOn(NightService.this)
                 || !Prefs.torchVolumeBrightness(NightService.this)) return;
             adjustTorchLevel(false);
-            toast("Night App: torch dimmer");
+            toastTorchLevel();
             if (volDownHeld) uiHandler.postDelayed(volDownRamp, RAMP_INITIAL_DELAY_MS);
         }
     };
@@ -407,7 +468,11 @@ public class NightService extends AccessibilityService {
                                 this, new ComponentName(this, TorchTile.class)
                             );
                         } catch (Throwable ignored) {}
-                        toast("Night App: torch " + (wasOn ? "off" : "on"));
+                        if (wasOn) {
+                            toast("Night App: torch off");
+                        } else {
+                            toastTorchLevel();
+                        }
                         if (wasOn) {
                             if (isUp) swallowVolUpUp = true; else swallowVolDownUp = true;
                             return true;
@@ -426,7 +491,7 @@ public class NightService extends AccessibilityService {
                         uiHandler.postDelayed(apply, CHORD_WINDOW_MS);
                     } else {
                         adjustTorchLevel(isUp);
-                        toast("Night App: torch " + (isUp ? "brighter" : "dimmer"));
+                        toastTorchLevel();
                         Runnable ramp = isUp ? volUpRamp : volDownRamp;
                         uiHandler.removeCallbacks(ramp);
                         uiHandler.postDelayed(ramp, RAMP_INITIAL_DELAY_MS);
@@ -684,9 +749,11 @@ public class NightService extends AccessibilityService {
 
     private void teardown() {
         uiHandler.removeCallbacks(removeToast);
-        if (toastView != null) {
-            try { wm.removeView(toastView); } catch (Throwable ignored) {}
-            toastView = null;
+        if (toastRoot != null) {
+            try { wm.removeView(toastRoot); } catch (Throwable ignored) {}
+            toastRoot = null;
+            toastText = null;
+            toastBar = null;
         }
         try { getContentResolver().unregisterContentObserver(brightnessObserver); } catch (Throwable ignored) {}
         unregisterLightListener();
