@@ -36,6 +36,12 @@ import java.util.List;
  * call is active, so it never takes the keys from a music app or a call. If
  * something starts playing while the display is off, the session is closed,
  * and opened again when playback stops.
+ *
+ * While music plays (no session), the keys change the music volume as usual,
+ * and the chord is recognized from the volume-change broadcasts instead: one
+ * step up and one step down within CHORD_WINDOW_MS. The volume ends where it
+ * was. This misses the chord at maximum (or zero) volume, where one of the two
+ * keys changes nothing.
  */
 final class ScreenOffChord {
     private static final String TAG = "NightChord";
@@ -53,6 +59,26 @@ final class ScreenOffChord {
     private int heldDirection = 0;
     private boolean screenOff = false;
     private Object playbackCallback; // AudioManager.AudioPlaybackCallback, API 26+
+    private boolean volumeWatchRegistered = false;
+    private long lastMusicUpAt = 0L;
+    private long lastMusicDownAt = 0L;
+
+    // Hidden but long-standing AudioManager broadcast and extras.
+    private static final String VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION";
+    private static final String EXTRA_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE";
+    private static final String EXTRA_VALUE = "android.media.EXTRA_VOLUME_STREAM_VALUE";
+    private static final String EXTRA_PREV_VALUE = "android.media.EXTRA_PREV_VOLUME_STREAM_VALUE";
+
+    private final BroadcastReceiver volumeReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (intent == null || session != null || !screenOff) return;
+            if (intent.getIntExtra(EXTRA_STREAM_TYPE, -1) != AudioManager.STREAM_MUSIC) return;
+            int value = intent.getIntExtra(EXTRA_VALUE, -1);
+            int prev = intent.getIntExtra(EXTRA_PREV_VALUE, -1);
+            if (value < 0 || prev < 0 || value == prev) return;
+            onMusicVolumeStep(value > prev ? 1 : -1);
+        }
+    };
 
     ScreenOffChord(NightService svc) {
         this.svc = svc;
@@ -65,10 +91,12 @@ final class ScreenOffChord {
             if (Intent.ACTION_SCREEN_OFF.equals(action)) {
                 screenOff = true;
                 watchPlayback(true);
+                watchMusicVolume(true);
                 start();
             } else if (Intent.ACTION_SCREEN_ON.equals(action)) {
                 screenOff = false;
                 watchPlayback(false);
+                watchMusicVolume(false);
                 stop();
             }
         }
@@ -90,6 +118,7 @@ final class ScreenOffChord {
     void unregister() {
         screenOff = false;
         watchPlayback(false);
+        watchMusicVolume(false);
         stop();
         if (!registered) return;
         try { svc.unregisterReceiver(receiver); } catch (Throwable ignored) {}
@@ -139,6 +168,35 @@ final class ScreenOffChord {
         } catch (Throwable ignored) {}
         session = null;
         Log.i(TAG, "session stopped");
+    }
+
+    private void watchMusicVolume(boolean on) {
+        if (on && !volumeWatchRegistered) {
+            if (!Prefs.torchKeysScreenOff(svc) || !Prefs.torchOnVolumeChord(svc)) return;
+            try {
+                svc.registerReceiver(volumeReceiver, new IntentFilter(VOLUME_CHANGED_ACTION));
+                volumeWatchRegistered = true;
+            } catch (Throwable t) {
+                Log.w(TAG, "volume watch failed", t);
+            }
+        } else if (!on && volumeWatchRegistered) {
+            try { svc.unregisterReceiver(volumeReceiver); } catch (Throwable ignored) {}
+            volumeWatchRegistered = false;
+            lastMusicUpAt = lastMusicDownAt = 0L;
+        }
+    }
+
+    /** Chord while music plays: a music-volume step up and one down close together. */
+    private void onMusicVolumeStep(int direction) {
+        long now = SystemClock.elapsedRealtime();
+        long other;
+        if (direction > 0) { lastMusicUpAt = now; other = lastMusicDownAt; }
+        else { lastMusicDownAt = now; other = lastMusicUpAt; }
+        if (other > 0 && now - other <= CHORD_WINDOW_MS) {
+            lastMusicUpAt = lastMusicDownAt = 0L;
+            boolean wasOn = svc.toggleTorchFromChord(false);
+            Log.i(TAG, "music chord: torch " + (wasOn ? "off" : "on"));
+        }
     }
 
     /** Close the session when something starts playing, reopen it when playback stops. */
