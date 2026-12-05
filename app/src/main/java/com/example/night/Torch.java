@@ -13,7 +13,7 @@ public final class Torch {
     // strength via a power curve so low levels have finer resolution than
     // high ones. Level 1 always maps to actual 1 and level UI_MAX always to
     // the device's actual max.
-    private static final int UI_MAX = 10;
+    private static final int UI_MAX = 3;
     private static final double CURVE_EXPONENT = 2.0;
 
     private static volatile int[] cachedMapping = null;

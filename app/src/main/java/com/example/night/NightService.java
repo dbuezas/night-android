@@ -469,7 +469,7 @@ public class NightService extends AccessibilityService {
                             );
                         } catch (Throwable ignored) {}
                         if (wasOn) {
-                            toast("Night App: torch off");
+                            toastWithBar("Night App: torch off", 0, Math.max(1, Torch.maxLevel(this)));
                         } else {
                             toastTorchLevel();
                         }
