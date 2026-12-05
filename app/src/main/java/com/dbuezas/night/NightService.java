@@ -328,10 +328,14 @@ public class NightService extends AccessibilityService {
         } catch (Throwable ignored) {}
         refresh();
         try { Torch.preWarm(this); } catch (Throwable ignored) {}
+        screenOffChord = new ScreenOffChord(this);
+        screenOffChord.register();
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {}
     @Override public void onInterrupt() {}
+
+    private ScreenOffChord screenOffChord;
 
     private boolean volUpHeld = false;
     private boolean volDownHeld = false;
@@ -389,7 +393,7 @@ public class NightService extends AccessibilityService {
         }
     };
 
-    private void adjustTorchLevel(boolean up) {
+    void adjustTorchLevel(boolean up) {
         int max = Math.max(1, Torch.maxLevel(this));
         int lvl = Math.max(1, Math.min(max, Prefs.torchLevel(this)));
         int newLvl = up ? Math.min(max, lvl + 1) : Math.max(1, lvl - 1);
@@ -398,6 +402,22 @@ public class NightService extends AccessibilityService {
             try { Torch.apply(this); } catch (Throwable ignored) {}
             TorchTile.refreshIfListening();
         }
+    }
+
+    /** Toggles the Night torch (volume-key chord). Returns whether it was on before. */
+    boolean toggleTorchFromChord(boolean showToast) {
+        boolean wasOn = Prefs.torchOn(this);
+        Prefs.setTorchOn(this, !wasOn);
+        try { Torch.apply(this); } catch (Throwable ignored) {}
+        TorchTile.refreshIfListening();
+        if (showToast) {
+            if (wasOn) {
+                toastWithBar(getString(R.string.toast_torch_off), 0, Math.max(1, Torch.maxLevel(this)));
+            } else {
+                toastTorchLevel();
+            }
+        }
+        return wasOn;
     }
 
     @Override
@@ -427,15 +447,7 @@ public class NightService extends AccessibilityService {
                         uiHandler.removeCallbacks(applyVolDownBrightness);
                         uiHandler.removeCallbacks(volUpRamp);
                         uiHandler.removeCallbacks(volDownRamp);
-                        boolean wasOn = Prefs.torchOn(this);
-                        Prefs.setTorchOn(this, !wasOn);
-                        try { Torch.apply(this); } catch (Throwable ignored) {}
-                        TorchTile.refreshIfListening();
-                        if (wasOn) {
-                            toastWithBar(getString(R.string.toast_torch_off), 0, Math.max(1, Torch.maxLevel(this)));
-                        } else {
-                            toastTorchLevel();
-                        }
+                        boolean wasOn = toggleTorchFromChord(true);
                         if (wasOn) {
                             if (isUp) swallowVolUpUp = true; else swallowVolDownUp = true;
                             return true;
@@ -502,6 +514,7 @@ public class NightService extends AccessibilityService {
 
     @Override
     public boolean onUnbind(Intent intent) {
+        if (screenOffChord != null) { screenOffChord.unregister(); screenOffChord = null; }
         teardown();
         sInstance = null;
         return super.onUnbind(intent);
