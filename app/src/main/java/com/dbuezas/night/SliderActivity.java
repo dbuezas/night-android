@@ -1,4 +1,4 @@
-package com.example.night;
+package com.dbuezas.night;
 
 import android.app.Activity;
 import android.content.ComponentName;

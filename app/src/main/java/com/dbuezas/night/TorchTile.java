@@ -1,4 +1,4 @@
-package com.example.night;
+package com.dbuezas.night;
 
 import android.graphics.drawable.Icon;
 import android.os.Build;
@@ -7,21 +7,22 @@ import android.os.Looper;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 
-public class ScreenTile extends TileService {
-    private static volatile ScreenTile instance;
+public class TorchTile extends TileService {
+    private static volatile TorchTile instance;
+    public static volatile boolean available = true;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private Icon icon;
 
     public static void refreshIfListening() {
-        ScreenTile i = instance;
-        if (i != null) i.update(Prefs.screenOn(i));
+        TorchTile i = instance;
+        if (i != null) i.update(Prefs.torchOn(i));
     }
 
     @Override
     public void onStartListening() {
         instance = this;
-        update(Prefs.screenOn(this));
+        update(Prefs.torchOn(this));
     }
 
     @Override
@@ -37,11 +38,11 @@ public class ScreenTile extends TileService {
 
     @Override
     public void onClick() {
-        boolean on = !Prefs.screenOn(this);
-        Prefs.setScreenOn(this, on);
+        boolean on = !Prefs.torchOn(this);
+        Prefs.setTorchOn(this, on);
         update(on);
         main.post(() -> {
-            NightService.refreshIfRunning();
+            Torch.apply(this);
             TileWarmup.pokeAll(this);
         });
     }
@@ -49,12 +50,17 @@ public class ScreenTile extends TileService {
     private void update(boolean on) {
         Tile t = getQsTile();
         if (t == null) return;
-        if (icon == null) icon = Icon.createWithResource(this, R.drawable.ic_tile_screen);
-        t.setState(on ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
-        t.setLabel("Night screen");
+        if (icon == null) icon = Icon.createWithResource(this, R.drawable.ic_tile_torch);
+        int state;
+        if (!available) state = Tile.STATE_UNAVAILABLE;
+        else if (on) state = Tile.STATE_ACTIVE;
+        else state = Tile.STATE_INACTIVE;
+        t.setState(state);
+        t.setLabel("Night torch");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            int dim = Math.round(Prefs.screenAlpha(this) * 100);
-            t.setSubtitle(on ? (dim + "% dim") : null);
+            int max = Math.max(1, Torch.maxLevel(this));
+            int lvl = Math.max(1, Math.min(max, Prefs.torchLevel(this)));
+            t.setSubtitle(on ? ("L" + lvl + "/" + max) : null);
         }
         t.setIcon(icon);
         t.updateTile();

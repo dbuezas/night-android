@@ -1,4 +1,4 @@
-package com.example.night;
+package com.dbuezas.night;
 
 import android.accessibilityservice.AccessibilityService;
 import android.content.BroadcastReceiver;

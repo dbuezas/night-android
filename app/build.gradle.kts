@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.night"
+    namespace = "com.dbuezas.night"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.night"
+        applicationId = "com.dbuezas.night"
         minSdk = 23
         targetSdk = 34
         versionCode = 1

@@ -1,4 +1,4 @@
-package com.example.night;
+package com.dbuezas.night;
 
 import android.content.Context;
 import android.hardware.camera2.CameraCharacteristics;
