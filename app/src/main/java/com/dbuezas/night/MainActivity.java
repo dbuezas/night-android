@@ -210,7 +210,6 @@ public class MainActivity extends Activity {
             Prefs.setVolumeOn(this, on);
             NightService.refreshIfRunning();
             VolumeTile.refreshIfListening();
-            TileWarmup.poke(this, VolumeTile.class);
         });
         screenSwitch.setOnCheckedChangeListener((bv, on) -> {
             screenSlider.setEnabled(on);
@@ -218,7 +217,6 @@ public class MainActivity extends Activity {
             Prefs.setScreenOn(this, on);
             NightService.refreshIfRunning();
             ScreenTile.refreshIfListening();
-            TileWarmup.poke(this, ScreenTile.class);
         });
         torchSwitch.setOnCheckedChangeListener((bv, on) -> {
             torchSlider.setEnabled(on && TorchTile.available);
@@ -226,7 +224,6 @@ public class MainActivity extends Activity {
             Prefs.setTorchOn(this, on);
             Torch.apply(this);
             TorchTile.refreshIfListening();
-            TileWarmup.poke(this, TorchTile.class);
         });
         autoBrightnessSwitch.setOnCheckedChangeListener((bv, on) -> {
             if (effectiveAutoBrightness() == on) return;
@@ -246,7 +243,6 @@ public class MainActivity extends Activity {
                 );
             }
             AutoBrightnessTile.refreshIfListening();
-            TileWarmup.poke(this, AutoBrightnessTile.class);
         });
 
         volumeSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -447,7 +443,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        TileWarmup.pokeAll(this);
         if (sensorManager != null && lightSensor != null) {
             sensorManager.registerListener(uiLightListener, lightSensor, SensorManager.SENSOR_DELAY_UI);
         }

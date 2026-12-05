@@ -42,7 +42,6 @@ public class ScreenTile extends TileService {
         update(on);
         main.post(() -> {
             NightService.refreshIfRunning();
-            TileWarmup.pokeAll(this);
         });
     }
 

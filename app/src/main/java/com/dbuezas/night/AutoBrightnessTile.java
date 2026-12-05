@@ -50,7 +50,6 @@ public class AutoBrightnessTile extends TileService {
             );
         }
         update();
-        TileWarmup.pokeAll(this);
     }
 
     private boolean systemAuto() {

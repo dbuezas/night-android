@@ -2,7 +2,6 @@ package com.dbuezas.night;
 
 import android.accessibilityservice.AccessibilityService;
 import android.content.BroadcastReceiver;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -26,7 +25,6 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
-import android.service.quicksettings.TileService;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -184,12 +182,6 @@ public class NightService extends AccessibilityService {
         refresh();
         ScreenTile.refreshIfListening();
         toast("Night screen off — ambient light (" + (int) lastLux + " > " + threshold + ")");
-        try {
-            TileService.requestListeningState(
-                NightService.this,
-                new ComponentName(NightService.this, ScreenTile.class)
-            );
-        } catch (Throwable ignored) {}
     }
 
     private final Runnable settleExpiryCheck = new Runnable() {
@@ -212,14 +204,6 @@ public class NightService extends AccessibilityService {
             disableForLight();
         }
         @Override public void onAccuracyChanged(Sensor s, int accuracy) {}
-    };
-
-    private final BroadcastReceiver warmupReceiver = new BroadcastReceiver() {
-        @Override public void onReceive(Context context, Intent intent) {
-            if (intent != null && Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
-                TileWarmup.pokeAll(NightService.this);
-            }
-        }
     };
 
     private final BroadcastReceiver autoOffReceiver = new BroadcastReceiver() {
@@ -281,12 +265,6 @@ public class NightService extends AccessibilityService {
                 Prefs.setTorchOn(NightService.this, enabled);
             }
             TorchTile.refreshIfListening();
-            try {
-                TileService.requestListeningState(
-                    NightService.this,
-                    new ComponentName(NightService.this, TorchTile.class)
-                );
-            } catch (Throwable ignored) {}
         }
         @Override public void onTorchModeUnavailable(String cameraId) {
             TorchTile.available = false;
@@ -294,12 +272,6 @@ public class NightService extends AccessibilityService {
                 Prefs.setTorchOn(NightService.this, false);
             }
             TorchTile.refreshIfListening();
-            try {
-                TileService.requestListeningState(
-                    NightService.this,
-                    new ComponentName(NightService.this, TorchTile.class)
-                );
-            } catch (Throwable ignored) {}
         }
     };
 
@@ -355,10 +327,6 @@ public class NightService extends AccessibilityService {
             cameraManager.registerTorchCallback(torchCallback, new Handler(Looper.getMainLooper()));
         } catch (Throwable ignored) {}
         refresh();
-        TileWarmup.pokeAll(this);
-        try {
-            registerReceiver(warmupReceiver, new IntentFilter(Intent.ACTION_SCREEN_ON));
-        } catch (Throwable ignored) {}
         try { Torch.preWarm(this); } catch (Throwable ignored) {}
     }
 
@@ -463,11 +431,6 @@ public class NightService extends AccessibilityService {
                         Prefs.setTorchOn(this, !wasOn);
                         try { Torch.apply(this); } catch (Throwable ignored) {}
                         TorchTile.refreshIfListening();
-                        try {
-                            TileService.requestListeningState(
-                                this, new ComponentName(this, TorchTile.class)
-                            );
-                        } catch (Throwable ignored) {}
                         if (wasOn) {
                             toastWithBar("Night App: torch off", 0, Math.max(1, Torch.maxLevel(this)));
                         } else {
@@ -758,7 +721,6 @@ public class NightService extends AccessibilityService {
         try { getContentResolver().unregisterContentObserver(brightnessObserver); } catch (Throwable ignored) {}
         unregisterLightListener();
         unregisterScreenReceiver();
-        try { unregisterReceiver(warmupReceiver); } catch (Throwable ignored) {}
         try { if (cameraManager != null) cameraManager.unregisterTorchCallback(torchCallback); } catch (Throwable ignored) {}
         if (overlay != null) {
             try { wm.removeView(overlay); } catch (Throwable ignored) {}

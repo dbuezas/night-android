@@ -161,21 +161,18 @@ public class SliderActivity extends Activity {
                 Prefs.setScreenOn(this, on);
                 NightService.refreshIfRunning();
                 ScreenTile.refreshIfListening();
-                TileWarmup.poke(this, ScreenTile.class);
                 break;
             case VOLUME:
                 if (Prefs.volumeOn(this) == on) return;
                 Prefs.setVolumeOn(this, on);
                 NightService.refreshIfRunning();
                 VolumeTile.refreshIfListening();
-                TileWarmup.poke(this, VolumeTile.class);
                 break;
             case TORCH:
                 if (Prefs.torchOn(this) == on) return;
                 Prefs.setTorchOn(this, on);
                 Torch.apply(this);
                 TorchTile.refreshIfListening();
-                TileWarmup.poke(this, TorchTile.class);
                 break;
         }
     }
@@ -192,7 +189,6 @@ public class SliderActivity extends Activity {
                     }
                     NightService.refreshIfRunning();
                     ScreenTile.refreshIfListening();
-                    TileWarmup.poke(this, ScreenTile.class);
                 }
                 break;
             }
@@ -206,7 +202,6 @@ public class SliderActivity extends Activity {
                     }
                     NightService.refreshIfRunning();
                     VolumeTile.refreshIfListening();
-                    TileWarmup.poke(this, VolumeTile.class);
                 }
                 break;
             }
@@ -220,7 +215,6 @@ public class SliderActivity extends Activity {
                     }
                     Torch.apply(this);
                     TorchTile.refreshIfListening();
-                    TileWarmup.poke(this, TorchTile.class);
                 }
                 break;
             }

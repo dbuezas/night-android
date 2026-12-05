@@ -43,7 +43,6 @@ public class TorchTile extends TileService {
         update(on);
         main.post(() -> {
             Torch.apply(this);
-            TileWarmup.pokeAll(this);
         });
     }
 
