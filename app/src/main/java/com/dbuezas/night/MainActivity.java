@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
     private CheckBox autoOffOnLightCheck;
     private CheckBox torchOnChordCheck;
     private CheckBox torchBrightnessVolumeCheck;
+    private CheckBox torchKeysScreenOffCheck;
     private TextView tabDisplay;
     private TextView tabVolume;
     private TextView tabTorch;
@@ -135,6 +136,12 @@ public class MainActivity extends Activity {
         torchBrightnessVolumeCheck.setOnCheckedChangeListener((bv, on) -> {
             if (Prefs.torchVolumeBrightness(this) == on) return;
             Prefs.setTorchVolumeBrightness(this, on);
+        });
+        torchKeysScreenOffCheck = findViewById(R.id.torchKeysScreenOffCheck);
+        torchKeysScreenOffCheck.setChecked(Prefs.torchKeysScreenOff(this));
+        torchKeysScreenOffCheck.setOnCheckedChangeListener((bv, on) -> {
+            if (Prefs.torchKeysScreenOff(this) == on) return;
+            Prefs.setTorchKeysScreenOff(this, on);
         });
         tabDisplay = findViewById(R.id.tabDisplay);
         tabVolume = findViewById(R.id.tabVolume);

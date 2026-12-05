@@ -28,8 +28,10 @@
     <string name="add_volume_tile">将音量磁贴添加到快捷设置</string>
     <string name="night_torch_desc">可调节亮度。</string>
     <string name="torch_level">等级 %1$d / %2$d</string>
-    <string name="torch_chord">同时按下两个音量键时开关夜间手电筒（屏幕需亮着）</string>
-    <string name="torch_volume_brightness">用音量键调节夜间手电筒亮度（手电筒和屏幕需开启）</string>
+    <string name="torch_chord">同时按下两个音量键时开关夜间手电筒</string>
+    <string name="torch_volume_brightness">夜间手电筒开启时用音量键调节亮度</string>
+    <string name="torch_keys_screen_off">屏幕关闭时音量键也可用</string>
+    <string name="torch_keys_screen_off_desc">屏幕关闭时使用一个静音媒体会话。播放音乐或通话时会自动让出。如果音量键或耳机按键行为异常，请关闭此项。</string>
     <string name="add_torch_tile">将手电筒磁贴添加到快捷设置</string>
     <string name="about_version">版本 %1$s</string>
     <string name="about_desc">比最低亮度更暗的屏幕、比最低音量更小的声音，以及可调光的手电筒，全部通过快捷设置磁贴控制。免费、开源、无广告，且无网络权限。</string>

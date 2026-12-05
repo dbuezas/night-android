@@ -28,8 +28,10 @@
     <string name="add_volume_tile">Ses kutucuğunu Hızlı Ayarlar\'a ekle</string>
     <string name="night_torch_desc">Parlaklık kontrolüyle.</string>
     <string name="torch_level">seviye %1$d / %2$d</string>
-    <string name="torch_chord">İki ses tuşuna aynı anda basınca Gece fenerini aç/kapat (ekran açık olmalı)</string>
-    <string name="torch_volume_brightness">Gece feneri parlaklığını ses tuşlarıyla ayarla (fener ve ekran açıkken)</string>
+    <string name="torch_chord">İki ses tuşuna aynı anda basınca Gece fenerini aç/kapat</string>
+    <string name="torch_volume_brightness">Gece feneri açıkken parlaklığını ses tuşlarıyla ayarla</string>
+    <string name="torch_keys_screen_off">Ses tuşları ekran kapalıyken de çalışır</string>
+    <string name="torch_keys_screen_off_desc">Ekran kapalıyken sessiz bir medya oturumu kullanır. Müzik çalarken veya aramalarda devre dışı kalır. Ses veya kulaklık tuşları tuhaf davranırsa bunu kapatın.</string>
     <string name="add_torch_tile">Fener kutucuğunu Hızlı Ayarlar\'a ekle</string>
     <string name="about_version">Sürüm %1$s</string>
     <string name="about_desc">En düşük parlaklıktan daha karanlık ekran, en düşük sesten daha sessiz ses ve kısılabilir bir fener; hepsi Hızlı Ayarlar kutucuklarından. Ücretsiz, açık kaynak, reklamsız ve internet izni yok.</string>

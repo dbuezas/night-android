@@ -28,8 +28,10 @@
     <string name="add_volume_tile">Adicionar bloco de Volume às Configurações rápidas</string>
     <string name="night_torch_desc">Com controle de intensidade.</string>
     <string name="torch_level">nível %1$d / %2$d</string>
-    <string name="torch_chord">Ligar/desligar Lanterna noturna ao apertar as duas teclas de volume ao mesmo tempo (com a tela ligada)</string>
-    <string name="torch_volume_brightness">Ajustar a intensidade da Lanterna noturna com as teclas de volume (com a lanterna e a tela ligadas)</string>
+    <string name="torch_chord">Ligar/desligar Lanterna noturna ao apertar as duas teclas de volume ao mesmo tempo</string>
+    <string name="torch_volume_brightness">Ajustar a intensidade da Lanterna noturna com as teclas de volume enquanto estiver ligada</string>
+    <string name="torch_keys_screen_off">As teclas de volume também funcionam com a tela apagada</string>
+    <string name="torch_keys_screen_off_desc">Usa uma sessão de mídia silenciosa enquanto a tela está apagada. Ela sai do caminho quando há música tocando ou durante chamadas. Desative se o volume ou os botões do fone se comportarem de forma estranha.</string>
     <string name="add_torch_tile">Adicionar bloco de Lanterna às Configurações rápidas</string>
     <string name="about_version">Versão %1$s</string>
     <string name="about_desc">Tela mais escura que o brilho mínimo, som mais baixo que o volume mínimo e uma lanterna regulável, tudo a partir de blocos das Configurações rápidas. Grátis, código aberto, sem anúncios e sem permissão de internet.</string>

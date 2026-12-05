@@ -379,6 +379,21 @@
                 android:textSize="14sp"
                 android:text="@string/torch_volume_brightness" />
 
+            <CheckBox
+                android:id="@+id/torchKeysScreenOffCheck"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="14sp"
+                android:text="@string/torch_keys_screen_off" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="32dp"
+                android:textSize="12sp"
+                android:alpha="0.7"
+                android:text="@string/torch_keys_screen_off_desc" />
+
             <Button
                 android:id="@+id/addTorchTileButton"
                 android:layout_width="match_parent"

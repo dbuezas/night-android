@@ -28,8 +28,10 @@
     <string name="add_volume_tile">音量のタイルをクイック設定に追加</string>
     <string name="night_torch_desc">明るさ調整付き。</string>
     <string name="torch_level">レベル %1$d / %2$d</string>
-    <string name="torch_chord">音量ボタンを両方同時に押してナイトライトをオン/オフ（画面がオンのとき）</string>
-    <string name="torch_volume_brightness">音量ボタンでナイトライトの明るさを調整（ライトと画面がオンのとき）</string>
+    <string name="torch_chord">音量ボタンを両方同時に押してナイトライトをオン/オフ</string>
+    <string name="torch_volume_brightness">ナイトライトがオンのとき、音量ボタンで明るさを調整</string>
+    <string name="torch_keys_screen_off">画面オフでも音量ボタンを使う</string>
+    <string name="torch_keys_screen_off_desc">画面オフの間、無音のメディアセッションを使います。音楽の再生中や通話中は無効になります。音量やヘッドホンのボタンの動作がおかしい場合はオフにしてください。</string>
     <string name="add_torch_tile">ライトのタイルをクイック設定に追加</string>
     <string name="about_version">バージョン %1$s</string>
     <string name="about_desc">最小の明るさよりも暗い画面、最小音量よりも小さい音、明るさを調整できるライト。すべてクイック設定のタイルから操作できます。無料・オープンソース・広告なし・インターネット権限なし。</string>

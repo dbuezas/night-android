@@ -19,6 +19,7 @@ public final class Prefs {
     private static final String AUTO_OFF_VOLUME_HOURS = "auto_off_volume_hours";
     private static final String TORCH_ON_VOLUME_CHORD = "torch_on_volume_chord";
     private static final String TORCH_VOLUME_BRIGHTNESS = "torch_volume_brightness";
+    private static final String TORCH_KEYS_SCREEN_OFF = "torch_keys_screen_off";
 
     private Prefs() {}
 
@@ -58,5 +59,7 @@ public final class Prefs {
     public static void setAutoOffScreenHours(Context c, int v) { p(c).edit().putInt(AUTO_OFF_SCREEN_HOURS, v).apply(); }
     public static void setAutoOffVolumeHours(Context c, int v) { p(c).edit().putInt(AUTO_OFF_VOLUME_HOURS, v).apply(); }
     public static void setTorchOnVolumeChord(Context c, boolean v) { p(c).edit().putBoolean(TORCH_ON_VOLUME_CHORD, v).apply(); }
+    public static boolean torchKeysScreenOff(Context c) { return p(c).getBoolean(TORCH_KEYS_SCREEN_OFF, true); }
+    public static void setTorchKeysScreenOff(Context c, boolean v) { p(c).edit().putBoolean(TORCH_KEYS_SCREEN_OFF, v).apply(); }
     public static void setTorchVolumeBrightness(Context c, boolean v) { p(c).edit().putBoolean(TORCH_VOLUME_BRIGHTNESS, v).apply(); }
 }

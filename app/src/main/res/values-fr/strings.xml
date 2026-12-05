@@ -28,8 +28,10 @@
     <string name="add_volume_tile">Ajouter la tuile Volume aux Réglages rapides</string>
     <string name="night_torch_desc">Avec réglage de l\'intensité.</string>
     <string name="torch_level">niveau %1$d / %2$d</string>
-    <string name="torch_chord">Allumer/éteindre Lampe nuit en appuyant sur les deux touches de volume en même temps (écran allumé)</string>
-    <string name="torch_volume_brightness">Régler l\'intensité de Lampe nuit avec les touches de volume (lampe et écran allumés)</string>
+    <string name="torch_chord">Allumer/éteindre Lampe nuit en appuyant sur les deux touches de volume en même temps</string>
+    <string name="torch_volume_brightness">Régler l\'intensité de Lampe nuit avec les touches de volume quand elle est allumée</string>
+    <string name="torch_keys_screen_off">Les touches de volume fonctionnent aussi écran éteint</string>
+    <string name="torch_keys_screen_off_desc">Utilise une session multimédia silencieuse quand l\'écran est éteint. Elle s\'efface quand de la musique joue ou pendant les appels. Désactivez-la si le volume ou les boutons du casque se comportent mal.</string>
     <string name="add_torch_tile">Ajouter la tuile Lampe aux Réglages rapides</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_desc">Un écran plus sombre que la luminosité minimale, un son plus bas que le volume minimal et une lampe réglable, le tout depuis des tuiles des Réglages rapides. Gratuit, open source, sans publicité et sans permission internet.</string>

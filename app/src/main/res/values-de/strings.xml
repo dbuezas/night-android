@@ -28,8 +28,10 @@
     <string name="add_volume_tile">Lautstärke-Kachel zu den Schnelleinstellungen hinzufügen</string>
     <string name="night_torch_desc">Mit Helligkeitsregelung.</string>
     <string name="torch_level">Stufe %1$d / %2$d</string>
-    <string name="torch_chord">Nachtlampe umschalten, wenn beide Lautstärketasten gleichzeitig gedrückt werden (Display muss an sein)</string>
-    <string name="torch_volume_brightness">Helligkeit der Nachtlampe mit den Lautstärketasten ändern (bei eingeschalteter Lampe und Display)</string>
+    <string name="torch_chord">Nachtlampe umschalten, wenn beide Lautstärketasten gleichzeitig gedrückt werden</string>
+    <string name="torch_volume_brightness">Helligkeit der Nachtlampe mit den Lautstärketasten ändern, während sie an ist</string>
+    <string name="torch_keys_screen_off">Lautstärketasten funktionieren auch bei ausgeschaltetem Display</string>
+    <string name="torch_keys_screen_off_desc">Nutzt bei ausgeschaltetem Display eine stumme Mediensitzung. Sie tritt zurück, wenn Musik läuft oder telefoniert wird. Schalte das aus, wenn Lautstärke- oder Kopfhörertasten sich seltsam verhalten.</string>
     <string name="add_torch_tile">Lampen-Kachel zu den Schnelleinstellungen hinzufügen</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_desc">Bildschirm dunkler als die minimale Helligkeit, leiser als die niedrigste Lautstärke und eine dimmbare Taschenlampe, alles über Kacheln in den Schnelleinstellungen. Kostenlos, Open Source, ohne Werbung und ohne Internetberechtigung.</string>
