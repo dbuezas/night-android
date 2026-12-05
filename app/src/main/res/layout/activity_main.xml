@@ -23,28 +23,28 @@
                 android:layout_height="wrap_content"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                android:text="Accessibility service disabled" />
+                android:text="@string/a11y_disabled_title" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:textSize="14sp"
-                android:text="Required to draw the dim overlay over the status bar and to keep the volume gain applied. Without it: Night screen does nothing, Night volume isn't applied, and the torch tile won't follow the system flashlight.\n\nAndroid will warn that the service &quot;can view the screen and draw over it.&quot; That's a generic warning for the whole accessibility API — this app only draws a black overlay; it never reads what's on screen.\n\n1. Tap &quot;Open Accessibility settings&quot;, find Night, and try to toggle it on. Android blocks sideloaded apps the first time — expected.\n2. Tap &quot;Open app info&quot; → ⋮ top-right → &quot;Allow restricted settings.&quot; (The ⋮ only appears after step 1.)\n3. Repeat step 1; the toggle now works." />
+                android:text="@string/a11y_disabled_body" />
 
             <Button
                 android:id="@+id/enableButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Open Accessibility settings" />
+                android:text="@string/open_a11y_settings" />
 
             <Button
                 android:id="@+id/appInfoButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Open app info (for ⋮ → Allow restricted settings)" />
+                android:text="@string/open_app_info" />
         </LinearLayout>
 
         <LinearLayout
@@ -62,21 +62,21 @@
                 android:layout_height="wrap_content"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                android:text="Brightness control disabled" />
+                android:text="@string/brightness_disabled_title" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:textSize="14sp"
-                android:text="Grant &quot;Modify system settings&quot; so enabling Night screen drops brightness to minimum (and so manually raising brightness auto-disables it)." />
+                android:text="@string/brightness_disabled_body" />
 
             <Button
                 android:id="@+id/writeSettingsButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Open settings" />
+                android:text="@string/open_settings" />
         </LinearLayout>
 
         <LinearLayout
@@ -91,10 +91,17 @@
                 android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:padding="12dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:maxLines="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeMaxTextSize="14sp"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                android:text="Display" />
+                android:text="@string/tab_display" />
 
             <TextView
                 android:id="@+id/tabVolume"
@@ -102,10 +109,17 @@
                 android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:padding="12dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:maxLines="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeMaxTextSize="14sp"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                android:text="Volume" />
+                android:text="@string/tab_volume" />
 
             <TextView
                 android:id="@+id/tabTorch"
@@ -113,10 +127,35 @@
                 android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:padding="12dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:maxLines="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeMaxTextSize="14sp"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                android:text="Flashlight" />
+                android:text="@string/tab_flashlight" />
+
+            <TextView
+                android:id="@+id/tabAbout"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp"
+                android:maxLines="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeMaxTextSize="14sp"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:text="@string/tab_about" />
         </LinearLayout>
 
         <View
@@ -138,7 +177,7 @@
                 android:textSize="20sp"
                 android:drawableStart="@drawable/ic_tile_screen"
                 android:drawablePadding="12dp"
-                android:text="Night screen" />
+                android:text="@string/night_screen" />
 
             <TextView
                 android:layout_width="match_parent"
@@ -146,7 +185,7 @@
                 android:layout_marginTop="2dp"
                 android:textSize="12sp"
                 android:alpha="0.7"
-                android:text="Sets minimum brightness and darkens on top of it." />
+                android:text="@string/night_screen_desc" />
 
             <TextView
                 android:id="@+id/screenLabel"
@@ -168,7 +207,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:textSize="14sp"
-                android:text="Disable Night screen when ambient light is bright" />
+                android:text="@string/auto_off_on_light" />
 
             <TextView
                 android:id="@+id/lightLabel"
@@ -207,7 +246,7 @@
                 android:textSize="20sp"
                 android:drawableStart="@drawable/ic_tile_autobrightness"
                 android:drawablePadding="12dp"
-                android:text="Auto brightness" />
+                android:text="@string/auto_brightness" />
 
             <TextView
                 android:layout_width="match_parent"
@@ -215,14 +254,14 @@
                 android:layout_marginTop="2dp"
                 android:textSize="12sp"
                 android:alpha="0.7"
-                android:text="Not active while Night screen is on." />
+                android:text="@string/auto_brightness_desc" />
 
             <Button
                 android:id="@+id/addDisplayTilesButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="Add Display tiles to Quick Settings" />
+                android:text="@string/add_display_tiles" />
         </LinearLayout>
 
         <LinearLayout
@@ -240,7 +279,7 @@
                 android:textSize="20sp"
                 android:drawableStart="@drawable/ic_tile_volume"
                 android:drawablePadding="12dp"
-                android:text="Night volume" />
+                android:text="@string/night_volume" />
 
             <TextView
                 android:layout_width="match_parent"
@@ -248,7 +287,7 @@
                 android:layout_marginTop="2dp"
                 android:textSize="12sp"
                 android:alpha="0.7"
-                android:text="Compounds on top of normal device volume." />
+                android:text="@string/night_volume_desc" />
 
             <TextView
                 android:id="@+id/volumeLabel"
@@ -283,7 +322,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="Add Volume tile to Quick Settings" />
+                android:text="@string/add_volume_tile" />
         </LinearLayout>
 
         <LinearLayout
@@ -301,7 +340,7 @@
                 android:textSize="20sp"
                 android:drawableStart="@drawable/ic_tile_torch"
                 android:drawablePadding="12dp"
-                android:text="Night torch" />
+                android:text="@string/night_torch" />
 
             <TextView
                 android:layout_width="match_parent"
@@ -309,7 +348,7 @@
                 android:layout_marginTop="2dp"
                 android:textSize="12sp"
                 android:alpha="0.7"
-                android:text="With power control." />
+                android:text="@string/night_torch_desc" />
 
             <TextView
                 android:id="@+id/torchLabel"
@@ -331,21 +370,82 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textSize="14sp"
-                android:text="Toggle Night torch when both volume keys are pressed at the same time (display must be on)" />
+                android:text="@string/torch_chord" />
 
             <CheckBox
                 android:id="@+id/torchBrightnessVolumeCheck"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textSize="14sp"
-                android:text="Adjust Night torch brightness with volume keys (while torch is on, display must be on)" />
+                android:text="@string/torch_volume_brightness" />
 
             <Button
                 android:id="@+id/addTorchTileButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="Add Flashlight tile to Quick Settings" />
+                android:text="@string/add_torch_tile" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/sectionAbout"
+            android:orientation="vertical"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                android:text="@string/app_name" />
+
+            <TextView
+                android:id="@+id/aboutVersion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textSize="12sp"
+                android:alpha="0.7" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:textSize="14sp"
+                android:text="@string/about_desc" />
+
+            <Button
+                android:id="@+id/githubButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/about_github" />
+
+            <Button
+                android:id="@+id/donateButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/about_donate" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textSize="12sp"
+                android:alpha="0.7"
+                android:text="@string/about_donate_desc" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:textSize="12sp"
+                android:alpha="0.7"
+                android:text="@string/about_license" />
         </LinearLayout>
 
     </LinearLayout>

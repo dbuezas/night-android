@@ -19,7 +19,7 @@
             android:textSize="22sp"
             android:textStyle="bold"
             android:textColor="?android:attr/textColorPrimary"
-            android:text="Night screen" />
+            android:text="@string/night_screen" />
 
         <Switch
             android:id="@+id/dialogSwitch"
@@ -55,7 +55,7 @@
             android:layout_weight="1"
             android:layout_height="wrap_content"
             android:textSize="14sp"
-            android:text="Settings" />
+            android:text="@string/settings" />
 
         <Space
             android:layout_width="12dp"
@@ -66,6 +66,6 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textSize="14sp"
-            android:text="Close" />
+            android:text="@string/close" />
     </LinearLayout>
 </LinearLayout>

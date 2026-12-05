@@ -50,10 +50,10 @@ public class ScreenTile extends TileService {
         if (t == null) return;
         if (icon == null) icon = Icon.createWithResource(this, R.drawable.ic_tile_screen);
         t.setState(on ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
-        t.setLabel("Night screen");
+        t.setLabel(getString(R.string.night_screen));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             int dim = Math.round(Prefs.screenAlpha(this) * 100);
-            t.setSubtitle(on ? (dim + "% dim") : null);
+            t.setSubtitle(on ? getString(R.string.dim_percent, dim) : null);
         }
         t.setIcon(icon);
         t.updateTile();

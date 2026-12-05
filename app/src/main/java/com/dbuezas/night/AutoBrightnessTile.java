@@ -71,9 +71,9 @@ public class AutoBrightnessTile extends TileService {
         if (t == null) return;
         if (icon == null) icon = Icon.createWithResource(this, R.drawable.ic_tile_autobrightness);
         t.setState(effectiveAuto() ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
-        t.setLabel("Auto brightness");
+        t.setLabel(getString(R.string.auto_brightness));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            t.setSubtitle(NightService.pendingAutoBrightness() != null ? "deferred" : null);
+            t.setSubtitle(NightService.pendingAutoBrightness() != null ? getString(R.string.subtitle_deferred) : null);
         }
         t.setIcon(icon);
         t.updateTile();

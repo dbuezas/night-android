@@ -181,7 +181,7 @@ public class NightService extends AccessibilityService {
         Prefs.setScreenOn(NightService.this, false);
         refresh();
         ScreenTile.refreshIfListening();
-        toast("Night screen off — ambient light (" + (int) lastLux + " > " + threshold + ")");
+        toast(getString(R.string.toast_off_light, (int) lastLux, threshold));
     }
 
     private final Runnable settleExpiryCheck = new Runnable() {
@@ -249,10 +249,10 @@ public class NightService extends AccessibilityService {
                     if (screenOffNow) ScreenTile.refreshIfListening();
                     if (volumeOffNow) VolumeTile.refreshIfListening();
                     String what;
-                    if (screenOffNow && volumeOffNow) what = "Night screen + volume";
-                    else if (screenOffNow) what = "Night screen";
-                    else what = "Night volume";
-                    toast(what + " off — display has been off");
+                    if (screenOffNow && volumeOffNow) what = getString(R.string.toast_off_display_both);
+                    else if (screenOffNow) what = getString(R.string.toast_off_display_screen);
+                    else what = getString(R.string.toast_off_display_volume);
+                    toast(what);
                 }
             }
         }
@@ -367,7 +367,7 @@ public class NightService extends AccessibilityService {
     private void toastTorchLevel() {
         int max = Math.max(1, Torch.maxLevel(this));
         int lvl = Math.max(1, Math.min(max, Prefs.torchLevel(this)));
-        toastWithBar("Night App: torch " + lvl + "/" + max, lvl, max);
+        toastWithBar(getString(R.string.toast_torch_level, lvl, max), lvl, max);
     }
 
     private final Runnable applyVolUpBrightness = new Runnable() {
@@ -432,7 +432,7 @@ public class NightService extends AccessibilityService {
                         try { Torch.apply(this); } catch (Throwable ignored) {}
                         TorchTile.refreshIfListening();
                         if (wasOn) {
-                            toastWithBar("Night App: torch off", 0, Math.max(1, Torch.maxLevel(this)));
+                            toastWithBar(getString(R.string.toast_torch_off), 0, Math.max(1, Torch.maxLevel(this)));
                         } else {
                             toastTorchLevel();
                         }

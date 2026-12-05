@@ -52,7 +52,7 @@ public class VolumeTile extends TileService {
         if (t == null) return;
         if (icon == null) icon = Icon.createWithResource(this, R.drawable.ic_tile_volume);
         t.setState(on ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
-        t.setLabel("Night volume");
+        t.setLabel(getString(R.string.night_volume));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             t.setSubtitle(on ? String.format(Locale.US, "%.1f dB", Prefs.volumeDb(this)) : null);
         }

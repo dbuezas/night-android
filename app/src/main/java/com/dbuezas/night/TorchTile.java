@@ -55,7 +55,7 @@ public class TorchTile extends TileService {
         else if (on) state = Tile.STATE_ACTIVE;
         else state = Tile.STATE_INACTIVE;
         t.setState(state);
-        t.setLabel("Night torch");
+        t.setLabel(getString(R.string.night_torch));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             int max = Math.max(1, Torch.maxLevel(this));
             int lvl = Math.max(1, Math.min(max, Prefs.torchLevel(this)));

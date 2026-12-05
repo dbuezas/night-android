@@ -1,3 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Night</string>
+    <string name="app_name" translatable="false">Night</string>
+
+    <!-- Feature / tile names -->
+    <string name="night_screen">Night screen</string>
+    <string name="night_volume">Night volume</string>
+    <string name="night_torch">Night torch</string>
+    <string name="auto_brightness">Auto brightness</string>
+
+    <!-- Tabs -->
+    <string name="tab_display">Display</string>
+    <string name="tab_volume">Volume</string>
+    <string name="tab_flashlight">Flashlight</string>
+    <string name="tab_about">About</string>
+
+    <!-- Accessibility card -->
+    <string name="a11y_disabled_title">Accessibility service disabled</string>
+    <string name="a11y_disabled_body">Required to draw the dim overlay over the status bar and to keep the volume gain applied. Without it: Night screen does nothing, Night volume isn\'t applied, and the torch tile won\'t follow the system flashlight.\n\nAndroid will warn that the service \"can view the screen and draw over it.\" That\'s a generic warning for the whole accessibility API — this app only draws a black overlay; it never reads what\'s on screen.\n\n1. Tap \"Open Accessibility settings\", find Night, and try to toggle it on. Android blocks sideloaded apps the first time — expected.\n2. Tap \"Open app info\" → ⋮ top-right → \"Allow restricted settings.\" (The ⋮ only appears after step 1.)\n3. Repeat step 1; the toggle now works.</string>
+    <string name="open_a11y_settings">Open Accessibility settings</string>
+    <string name="open_app_info">Open app info (for ⋮ → Allow restricted settings)</string>
+    <string name="a11y_summary">Required to dim above the status bar.</string>
+
+    <!-- Write-settings card -->
+    <string name="brightness_disabled_title">Brightness control disabled</string>
+    <string name="brightness_disabled_body">Grant \"Modify system settings\" so enabling Night screen drops brightness to minimum (and so manually raising brightness auto-disables it).</string>
+    <string name="open_settings">Open settings</string>
+
+    <!-- Display tab -->
+    <string name="night_screen_desc">Sets minimum brightness and darkens on top of it.</string>
+    <string name="dim_percent">%1$d%% dim</string>
+    <string name="auto_off_on_light">Disable Night screen when ambient light is bright</string>
+    <string name="light_label">threshold %1$d lx  ·  current %2$s lx</string>
+    <string name="auto_off_screen_label">Auto-off Night screen after %1$d h of display off</string>
+    <string name="auto_brightness_desc">Not active while Night screen is on.</string>
+    <string name="add_display_tiles">Add Display tiles to Quick Settings</string>
+
+    <!-- Volume tab -->
+    <string name="night_volume_desc">Compounds on top of normal device volume.</string>
+    <string name="auto_off_volume_label">Auto-off Night volume after %1$d h of display off</string>
+    <string name="add_volume_tile">Add Volume tile to Quick Settings</string>
+
+    <!-- Flashlight tab -->
+    <string name="night_torch_desc">With power control.</string>
+    <string name="torch_level">level %1$d / %2$d</string>
+    <string name="torch_chord">Toggle Night torch when both volume keys are pressed at the same time (display must be on)</string>
+    <string name="torch_volume_brightness">Adjust Night torch brightness with volume keys (while torch is on, display must be on)</string>
+    <string name="add_torch_tile">Add Flashlight tile to Quick Settings</string>
+
+    <!-- About tab -->
+    <string name="about_version">Version %1$s</string>
+    <string name="about_desc">Screen darker than minimum brightness, quieter than the lowest volume, and a dimmable torch, all from Quick Settings tiles. Free, open source, no ads, and no internet permission.</string>
+    <string name="about_github">Source code on GitHub</string>
+    <string name="about_donate">Buy me a coffee</string>
+    <string name="about_donate_desc">If Night is useful to you, a donation helps keep it going.</string>
+    <string name="about_license">MIT license</string>
+
+    <!-- Tile-add results -->
+    <string name="tiles_all_added">All tiles added</string>
+    <string name="tiles_all_present">All tiles already in Quick Settings</string>
+    <string name="tiles_none_added">No tiles added</string>
+    <string name="tiles_mixed">Added %1$d, already present %2$d, skipped %3$d</string>
+
+    <!-- Toasts and subtitles -->
+    <string name="toast_off_light">Night screen off — ambient light (%1$d &gt; %2$d)</string>
+    <string name="toast_off_display_both">Night screen + volume off — display has been off</string>
+    <string name="toast_off_display_screen">Night screen off — display has been off</string>
+    <string name="toast_off_display_volume">Night volume off — display has been off</string>
+    <string name="toast_torch_level">Night App: torch %1$d/%2$d</string>
+    <string name="toast_torch_off">Night App: torch off</string>
+    <string name="subtitle_deferred">deferred</string>
+
+    <!-- Slider dialog -->
+    <string name="settings">Settings</string>
+    <string name="close">Close</string>
 </resources>

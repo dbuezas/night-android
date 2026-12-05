@@ -127,20 +127,20 @@ public class SliderActivity extends Activity {
         boolean on;
         switch (feature) {
             case SCREEN:
-                title.setText("Night screen");
+                title.setText(R.string.night_screen);
                 slider.setMax(95);
                 slider.setProgress(Math.round(Math.max(0f, Math.min(95f, 95f - Prefs.screenAlpha(this) * 100f))));
                 on = Prefs.screenOn(this);
                 break;
             case VOLUME:
-                title.setText("Night volume");
+                title.setText(R.string.night_volume);
                 slider.setMax(40);
                 int volProgress = (int) ((Math.max(-20f, Math.min(0f, Prefs.volumeDb(this))) + 20f) * 2f);
                 slider.setProgress(volProgress);
                 on = Prefs.volumeOn(this);
                 break;
             case TORCH:
-                title.setText("Night torch");
+                title.setText(R.string.night_torch);
                 int max = Math.max(1, Torch.maxLevel(this));
                 slider.setMax(Math.max(0, max - 1));
                 slider.setProgress(Math.max(0, Math.min(max - 1, Prefs.torchLevel(this) - 1)));
@@ -225,13 +225,13 @@ public class SliderActivity extends Activity {
     private void updateValueLabel() {
         switch (feature) {
             case SCREEN:
-                value.setText((95 - slider.getProgress()) + "% dim");
+                value.setText(getString(R.string.dim_percent, 95 - slider.getProgress()));
                 break;
             case VOLUME:
                 value.setText(String.format(Locale.US, "%.1f dB", slider.getProgress() * 0.5f - 20f));
                 break;
             case TORCH:
-                value.setText("level " + (slider.getProgress() + 1) + " / " + (slider.getMax() + 1));
+                value.setText(getString(R.string.torch_level, slider.getProgress() + 1, slider.getMax() + 1));
                 break;
         }
     }

@@ -57,9 +57,13 @@ public class MainActivity extends Activity {
     private TextView tabDisplay;
     private TextView tabVolume;
     private TextView tabTorch;
+    private TextView tabAbout;
     private View sectionDisplay;
     private View sectionVolume;
     private View sectionTorch;
+    private View sectionAbout;
+    private static final String GITHUB_URL = "https://github.com/dbuezas/night-android";
+    private static final String DONATE_URL = "https://www.buymeacoffee.com/dbuezas";
     private TextView lightLabel;
     private SeekBar lightSlider;
     private TextView autoOffScreenLabel;
@@ -135,6 +139,14 @@ public class MainActivity extends Activity {
         tabDisplay = findViewById(R.id.tabDisplay);
         tabVolume = findViewById(R.id.tabVolume);
         tabTorch = findViewById(R.id.tabTorch);
+        tabAbout = findViewById(R.id.tabAbout);
+        sectionAbout = findViewById(R.id.sectionAbout);
+        try {
+            String version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            ((TextView) findViewById(R.id.aboutVersion)).setText(getString(R.string.about_version, version));
+        } catch (Exception ignored) {}
+        findViewById(R.id.githubButton).setOnClickListener(v -> openUrl(GITHUB_URL));
+        findViewById(R.id.donateButton).setOnClickListener(v -> openUrl(DONATE_URL));
         sectionDisplay = findViewById(R.id.sectionDisplay);
         sectionVolume = findViewById(R.id.sectionVolume);
         sectionTorch = findViewById(R.id.sectionTorch);
@@ -142,6 +154,7 @@ public class MainActivity extends Activity {
         tabDisplay.setOnClickListener(v -> showTab(0));
         tabVolume.setOnClickListener(v -> showTab(1));
         tabTorch.setOnClickListener(v -> showTab(2));
+        tabAbout.setOnClickListener(v -> showTab(3));
         showTab(tabFromIntent(getIntent()));
 
         lightLabel = findViewById(R.id.lightLabel);
@@ -325,20 +338,20 @@ public class MainActivity extends Activity {
 
     private List<TileEntry> displayTiles() {
         List<TileEntry> t = new ArrayList<>();
-        t.add(new TileEntry(ScreenTile.class, "Night screen", R.drawable.ic_tile_screen));
-        t.add(new TileEntry(AutoBrightnessTile.class, "Auto brightness", R.drawable.ic_tile_autobrightness));
+        t.add(new TileEntry(ScreenTile.class, getString(R.string.night_screen), R.drawable.ic_tile_screen));
+        t.add(new TileEntry(AutoBrightnessTile.class, getString(R.string.auto_brightness), R.drawable.ic_tile_autobrightness));
         return t;
     }
 
     private List<TileEntry> volumeTiles() {
         List<TileEntry> t = new ArrayList<>();
-        t.add(new TileEntry(VolumeTile.class, "Night volume", R.drawable.ic_tile_volume));
+        t.add(new TileEntry(VolumeTile.class, getString(R.string.night_volume), R.drawable.ic_tile_volume));
         return t;
     }
 
     private List<TileEntry> torchTiles() {
         List<TileEntry> t = new ArrayList<>();
-        t.add(new TileEntry(TorchTile.class, "Night torch", R.drawable.ic_tile_torch));
+        t.add(new TileEntry(TorchTile.class, getString(R.string.night_torch), R.drawable.ic_tile_torch));
         return t;
     }
 
@@ -382,10 +395,10 @@ public class MainActivity extends Activity {
         }
         String msg;
         int total = results.length;
-        if (added == total) msg = "All tiles added";
-        else if (alreadyAdded == total) msg = "All tiles already in Quick Settings";
-        else if (notAdded == total) msg = "No tiles added";
-        else msg = "Added " + added + ", already present " + alreadyAdded + ", skipped " + notAdded;
+        if (added == total) msg = getString(R.string.tiles_all_added);
+        else if (alreadyAdded == total) msg = getString(R.string.tiles_all_present);
+        else if (notAdded == total) msg = getString(R.string.tiles_none_added);
+        else msg = getString(R.string.tiles_mixed, added, alreadyAdded, notAdded);
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
     }
 
@@ -407,10 +420,17 @@ public class MainActivity extends Activity {
         return 0;
     }
 
+    private void openUrl(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Exception ignored) {}
+    }
+
     private void showTab(int which) {
         sectionDisplay.setVisibility(which == 0 ? View.VISIBLE : View.GONE);
         sectionVolume.setVisibility(which == 1 ? View.VISIBLE : View.GONE);
         sectionTorch.setVisibility(which == 2 ? View.VISIBLE : View.GONE);
+        sectionAbout.setVisibility(which == 3 ? View.VISIBLE : View.GONE);
         int accent = 0xFF4CAF50;
         int dim = getColor(android.R.color.tertiary_text_dark);
         // Use theme-aware secondary text color (resolves correctly in light/dark).
@@ -421,6 +441,7 @@ public class MainActivity extends Activity {
         tabDisplay.setTextColor(which == 0 ? accent : dim);
         tabVolume.setTextColor(which == 1 ? accent : dim);
         tabTorch.setTextColor(which == 2 ? accent : dim);
+        tabAbout.setTextColor(which == 3 ? accent : dim);
     }
 
     private void applyLightControlsEnabled() {
@@ -432,12 +453,12 @@ public class MainActivity extends Activity {
     private void updateLightLabel() {
         int threshold = Prefs.lightThreshold(this);
         String cur = Float.isNaN(lastLux) ? "—" : String.format(Locale.US, "%.0f", lastLux);
-        lightLabel.setText("threshold " + threshold + " lx  ·  current " + cur + " lx");
+        lightLabel.setText(getString(R.string.light_label, threshold, cur));
     }
 
     private void updateAutoOffLabels() {
-        autoOffScreenLabel.setText("Auto-off Night screen after " + Prefs.autoOffScreenHours(this) + " h of display off");
-        autoOffVolumeLabel.setText("Auto-off Night volume after " + Prefs.autoOffVolumeHours(this) + " h of display off");
+        autoOffScreenLabel.setText(getString(R.string.auto_off_screen_label, Prefs.autoOffScreenHours(this)));
+        autoOffVolumeLabel.setText(getString(R.string.auto_off_volume_label, Prefs.autoOffVolumeHours(this)));
     }
 
     @Override
@@ -514,8 +535,8 @@ public class MainActivity extends Activity {
     private void updateLabels() {
         float volumeDb = volumeSlider.getProgress() * 0.5f - 20f;
         volumeLabel.setText(String.format(Locale.US, "%.1f dB", volumeDb));
-        screenLabel.setText((95 - screenSlider.getProgress()) + "% dim");
-        torchLabel.setText("level " + (torchSlider.getProgress() + 1) + " / " + (torchSlider.getMax() + 1));
+        screenLabel.setText(getString(R.string.dim_percent, 95 - screenSlider.getProgress()));
+        torchLabel.setText(getString(R.string.torch_level, torchSlider.getProgress() + 1, torchSlider.getMax() + 1));
     }
 
     private boolean isAccessibilityEnabled() {

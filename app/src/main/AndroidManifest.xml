@@ -58,7 +58,7 @@
             android:name=".ScreenTile"
             android:exported="true"
             android:icon="@drawable/ic_tile_screen"
-            android:label="Night screen"
+            android:label="@string/night_screen"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -69,7 +69,7 @@
             android:name=".VolumeTile"
             android:exported="true"
             android:icon="@drawable/ic_tile_volume"
-            android:label="Night volume"
+            android:label="@string/night_volume"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -80,7 +80,7 @@
             android:name=".AutoBrightnessTile"
             android:exported="true"
             android:icon="@drawable/ic_tile_autobrightness"
-            android:label="Auto brightness"
+            android:label="@string/auto_brightness"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -91,7 +91,7 @@
             android:name=".TorchTile"
             android:exported="true"
             android:icon="@drawable/ic_tile_torch"
-            android:label="Night torch"
+            android:label="@string/night_torch"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
