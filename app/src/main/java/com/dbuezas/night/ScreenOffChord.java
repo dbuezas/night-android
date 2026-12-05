@@ -18,30 +18,23 @@ import android.util.Log;
 import java.util.List;
 
 /**
- * Volume-key chord while the display is off.
+ * Volume keys while the display is off.
  *
  * With the display off, Android does not deliver volume keys to apps (not even
- * to accessibility services); it hands them to the active media session's
- * volume handler instead. So while the display is off this keeps a silent,
- * "playing" media session with remote (app-handled) volume: each key press
- * arrives as onAdjustVolume(+1 / -1). A +1 and a -1 within CHORD_WINDOW_MS is
- * the chord and toggles the torch.
+ * to accessibility services); it hands them to the volume handler of the
+ * media session that most recently started "playing". So while the display is
+ * off this keeps a silent, "playing" media session with remote (app-handled)
+ * volume: each key press arrives as onAdjustVolume(+1 / -1), and 0 on release.
  *
- * Single presses (no chord) adjust the torch brightness while the torch is on
- * and that option is enabled; otherwise they do what the system would do with
- * the display off: change the call volume during a call, the music volume while
- * music plays, and nothing else.
+ * - A +1 and a -1 within CHORD_WINDOW_MS is the chord: it toggles the torch.
+ * - Other presses (after the chord window) and key repeats adjust the torch
+ *   brightness while the torch is on and that option is enabled; otherwise they
+ *   are passed on to the music volume while music plays (doing nothing
+ *   otherwise, like the system with the display off).
  *
- * The session only exists while the display is off, nothing is playing and no
- * call is active, so it never takes the keys from a music app or a call. If
- * something starts playing while the display is off, the session is closed,
- * and opened again when playback stops.
- *
- * While music plays (no session), the keys change the music volume as usual,
- * and the chord is recognized from the volume-change broadcasts instead: one
- * step up and one step down within CHORD_WINDOW_MS. The volume ends where it
- * was. This misses the chord at maximum (or zero) volume, where one of the two
- * keys changes nothing.
+ * When a music app starts playing it becomes the volume session, so the
+ * session re-announces itself as playing to take the keys back. During calls
+ * the session is closed so the keys reach the call.
  */
 final class ScreenOffChord {
     private static final String TAG = "NightChord";
@@ -52,33 +45,17 @@ final class ScreenOffChord {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private MediaSession session;
     private boolean registered = false;
-    private long lastUpAt = 0L;
-    private long lastDownAt = 0L;
-    private Runnable pendingForward;
-    /** Direction of the key being held past the chord window (key repeat), or 0. */
-    private int heldDirection = 0;
     private boolean screenOff = false;
     private Object playbackCallback; // AudioManager.AudioPlaybackCallback, API 26+
-    private boolean volumeWatchRegistered = false;
-    private long lastMusicUpAt = 0L;
-    private long lastMusicDownAt = 0L;
+    private boolean musicWasActive = false;
 
-    // Hidden but long-standing AudioManager broadcast and extras.
-    private static final String VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION";
-    private static final String EXTRA_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE";
-    private static final String EXTRA_VALUE = "android.media.EXTRA_VOLUME_STREAM_VALUE";
-    private static final String EXTRA_PREV_VALUE = "android.media.EXTRA_PREV_VOLUME_STREAM_VALUE";
-
-    private final BroadcastReceiver volumeReceiver = new BroadcastReceiver() {
-        @Override public void onReceive(Context context, Intent intent) {
-            if (intent == null || session != null || !screenOff) return;
-            if (intent.getIntExtra(EXTRA_STREAM_TYPE, -1) != AudioManager.STREAM_MUSIC) return;
-            int value = intent.getIntExtra(EXTRA_VALUE, -1);
-            int prev = intent.getIntExtra(EXTRA_PREV_VALUE, -1);
-            if (value < 0 || prev < 0 || value == prev) return;
-            onMusicVolumeStep(value > prev ? 1 : -1);
-        }
-    };
+    private long lastUpAt = 0L;
+    private long lastDownAt = 0L;
+    private Runnable pendingSingle;
+    /** Direction of the key currently pressed (0 once a key is released). */
+    private int pressedDirection = 0;
+    /** Direction of a key held past the chord window: its repeats act at once. */
+    private int heldDirection = 0;
 
     ScreenOffChord(NightService svc) {
         this.svc = svc;
@@ -90,13 +67,12 @@ final class ScreenOffChord {
             String action = intent == null ? null : intent.getAction();
             if (Intent.ACTION_SCREEN_OFF.equals(action)) {
                 screenOff = true;
+                musicWasActive = audio != null && audio.isMusicActive();
                 watchPlayback(true);
-                watchMusicVolume(true);
                 start();
             } else if (Intent.ACTION_SCREEN_ON.equals(action)) {
                 screenOff = false;
                 watchPlayback(false);
-                watchMusicVolume(false);
                 stop();
             }
         }
@@ -118,7 +94,6 @@ final class ScreenOffChord {
     void unregister() {
         screenOff = false;
         watchPlayback(false);
-        watchMusicVolume(false);
         stop();
         if (!registered) return;
         try { svc.unregisterReceiver(receiver); } catch (Throwable ignored) {}
@@ -129,8 +104,8 @@ final class ScreenOffChord {
         if (session != null) return;
         if (!Prefs.torchKeysScreenOff(svc)) return;
         if (!Prefs.torchOnVolumeChord(svc) && !Prefs.torchVolumeBrightness(svc)) return;
-        if (audio != null && (audio.isMusicActive() || inCall())) {
-            Log.i(TAG, "music or call active, not taking volume keys");
+        if (inCall()) {
+            Log.i(TAG, "call active, not taking volume keys");
             return;
         }
         try {
@@ -143,9 +118,7 @@ final class ScreenOffChord {
                     handler.post(() -> onAdjust(direction));
                 }
             });
-            s.setPlaybackState(new PlaybackState.Builder()
-                .setState(PlaybackState.STATE_PLAYING, 0L, 1f)
-                .build());
+            s.setPlaybackState(playing());
             s.setActive(true);
             session = s;
             Log.i(TAG, "session started");
@@ -154,13 +127,30 @@ final class ScreenOffChord {
         }
     }
 
+    private static PlaybackState playing() {
+        return new PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, 0L, 1f).build();
+    }
+
+    /** Become the most recently playing session again, so the volume keys come back here. */
+    private void reclaim() {
+        if (session == null) return;
+        try {
+            session.setPlaybackState(new PlaybackState.Builder()
+                .setState(PlaybackState.STATE_PAUSED, 0L, 0f).build());
+            session.setPlaybackState(playing());
+            Log.i(TAG, "music started, reclaimed volume keys");
+        } catch (Throwable t) {
+            Log.w(TAG, "reclaim failed", t);
+        }
+    }
+
     private void stop() {
-        if (pendingForward != null) {
-            handler.removeCallbacks(pendingForward);
-            pendingForward = null;
+        if (pendingSingle != null) {
+            handler.removeCallbacks(pendingSingle);
+            pendingSingle = null;
         }
         lastUpAt = lastDownAt = 0L;
-        heldDirection = 0;
+        pressedDirection = heldDirection = 0;
         if (session == null) return;
         try {
             session.setActive(false);
@@ -170,50 +160,31 @@ final class ScreenOffChord {
         Log.i(TAG, "session stopped");
     }
 
-    private void watchMusicVolume(boolean on) {
-        if (on && !volumeWatchRegistered) {
-            if (!Prefs.torchKeysScreenOff(svc) || !Prefs.torchOnVolumeChord(svc)) return;
-            try {
-                svc.registerReceiver(volumeReceiver, new IntentFilter(VOLUME_CHANGED_ACTION));
-                volumeWatchRegistered = true;
-            } catch (Throwable t) {
-                Log.w(TAG, "volume watch failed", t);
-            }
-        } else if (!on && volumeWatchRegistered) {
-            try { svc.unregisterReceiver(volumeReceiver); } catch (Throwable ignored) {}
-            volumeWatchRegistered = false;
-            lastMusicUpAt = lastMusicDownAt = 0L;
-        }
-    }
-
-    /** Chord while music plays: a music-volume step up and one down close together. */
-    private void onMusicVolumeStep(int direction) {
-        long now = SystemClock.elapsedRealtime();
-        long other;
-        if (direction > 0) { lastMusicUpAt = now; other = lastMusicDownAt; }
-        else { lastMusicDownAt = now; other = lastMusicUpAt; }
-        if (other > 0 && now - other <= CHORD_WINDOW_MS) {
-            lastMusicUpAt = lastMusicDownAt = 0L;
-            boolean wasOn = svc.toggleTorchFromChord(false);
-            Log.i(TAG, "music chord: torch " + (wasOn ? "off" : "on"));
-        }
-    }
-
-    /** Close the session when something starts playing, reopen it when playback stops. */
+    /** Follow playback while the display is off: reclaim the keys from music, step aside for calls. */
     private void watchPlayback(boolean on) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || audio == null) return;
         if (on && playbackCallback == null) {
             AudioManager.AudioPlaybackCallback cb = new AudioManager.AudioPlaybackCallback() {
                 @Override public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> configs) {
                     if (!screenOff) return;
-                    if (audio.isMusicActive() || inCall()) {
+                    if (inCall()) {
                         if (session != null) {
-                            Log.i(TAG, "playback started, releasing volume keys");
+                            Log.i(TAG, "call started, releasing volume keys");
                             stop();
                         }
-                    } else if (session == null) {
-                        start();
+                        return;
                     }
+                    if (session == null) {
+                        start();
+                        musicWasActive = audio.isMusicActive();
+                        return;
+                    }
+                    boolean music = audio.isMusicActive();
+                    if (music && !musicWasActive) {
+                        // Let the music app finish announcing itself, then take the keys back.
+                        handler.postDelayed(ScreenOffChord.this::reclaim, 300L);
+                    }
+                    musicWasActive = music;
                 }
             };
             audio.registerAudioPlaybackCallback(cb, handler);
@@ -226,6 +197,7 @@ final class ScreenOffChord {
 
     private void onAdjust(int direction) {
         if (direction == 0) { // a key was released
+            pressedDirection = 0;
             heldDirection = 0;
             return;
         }
@@ -233,15 +205,16 @@ final class ScreenOffChord {
             applySingle(direction);
             return;
         }
+        pressedDirection = direction;
         long now = SystemClock.elapsedRealtime();
         long other;
         if (direction > 0) { lastUpAt = now; other = lastDownAt; }
         else { lastDownAt = now; other = lastUpAt; }
 
         if (Prefs.torchOnVolumeChord(svc) && other > 0 && now - other <= CHORD_WINDOW_MS) {
-            if (pendingForward != null) {
-                handler.removeCallbacks(pendingForward);
-                pendingForward = null;
+            if (pendingSingle != null) {
+                handler.removeCallbacks(pendingSingle);
+                pendingSingle = null;
             }
             lastUpAt = lastDownAt = 0L;
             heldDirection = 0;
@@ -251,13 +224,14 @@ final class ScreenOffChord {
         }
 
         // A single press: wait out the chord window before acting on it.
-        if (pendingForward != null) handler.removeCallbacks(pendingForward);
-        pendingForward = () -> {
-            pendingForward = null;
-            heldDirection = direction;
+        if (pendingSingle != null) handler.removeCallbacks(pendingSingle);
+        pendingSingle = () -> {
+            pendingSingle = null;
+            // Only a key still held turns its repeats into immediate steps.
+            if (pressedDirection == direction) heldDirection = direction;
             applySingle(direction);
         };
-        handler.postDelayed(pendingForward, CHORD_WINDOW_MS);
+        handler.postDelayed(pendingSingle, CHORD_WINDOW_MS);
     }
 
     private void applySingle(int direction) {
@@ -266,10 +240,10 @@ final class ScreenOffChord {
             svc.adjustTorchLevel(up);
             return;
         }
-        if (audio == null) return;
-        int adjust = up ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER;
-        if (inCall()) audio.adjustStreamVolume(AudioManager.STREAM_VOICE_CALL, adjust, 0);
-        else if (audio.isMusicActive()) audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, adjust, 0);
+        if (audio != null && audio.isMusicActive()) {
+            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,
+                up ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, 0);
+        }
     }
 
     private boolean inCall() {

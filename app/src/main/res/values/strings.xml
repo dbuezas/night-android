@@ -46,7 +46,7 @@
     <string name="torch_chord">Toggle Night torch when both volume keys are pressed at the same time</string>
     <string name="torch_volume_brightness">Adjust Night torch brightness with volume keys while the torch is on</string>
     <string name="torch_keys_screen_off">Volume keys also work with the display off</string>
-    <string name="torch_keys_screen_off_desc">Uses a silent media session while the display is off. It steps aside when music plays or during calls. Turn this off if volume or headphone buttons misbehave.</string>
+    <string name="torch_keys_screen_off_desc">Uses a silent media session while the display is off and passes other key presses on to the music volume. It steps aside during calls. Turn this off if volume or headphone buttons misbehave.</string>
     <string name="add_torch_tile">Add Flashlight tile to Quick Settings</string>
 
     <!-- About tab -->

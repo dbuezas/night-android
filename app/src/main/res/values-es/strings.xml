@@ -31,7 +31,7 @@
     <string name="torch_chord">Encender/apagar Linterna nocturna al apretar las dos teclas de volumen a la vez</string>
     <string name="torch_volume_brightness">Ajustar la intensidad de Linterna nocturna con las teclas de volumen mientras está encendida</string>
     <string name="torch_keys_screen_off">Las teclas de volumen también funcionan con la pantalla apagada</string>
-    <string name="torch_keys_screen_off_desc">Usa una sesión multimedia silenciosa mientras la pantalla está apagada. Se hace a un lado cuando suena música o durante llamadas. Desactívalo si el volumen o los botones de los auriculares se comportan raro.</string>
+    <string name="torch_keys_screen_off_desc">Usa una sesión multimedia silenciosa mientras la pantalla está apagada y pasa las demás pulsaciones al volumen de la música. Se hace a un lado durante las llamadas. Desactívalo si el volumen o los botones de los auriculares se comportan raro.</string>
     <string name="add_torch_tile">Agregar tile de Linterna a Ajustes rápidos</string>
     <string name="about_version">Versión %1$s</string>
     <string name="about_desc">Pantalla más oscura que el brillo mínimo, sonido más bajo que el volumen mínimo y una linterna regulable, todo desde tiles de Ajustes rápidos. Gratis, de código abierto, sin anuncios y sin permiso de internet.</string>

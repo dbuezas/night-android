@@ -31,7 +31,7 @@
     <string name="torch_chord">Nachtlamp aan/uit door beide volumetoetsen tegelijk in te drukken</string>
     <string name="torch_volume_brightness">Helderheid van Nachtlamp aanpassen met de volumetoetsen terwijl hij aan is</string>
     <string name="torch_keys_screen_off">Volumetoetsen werken ook met het scherm uit</string>
-    <string name="torch_keys_screen_off_desc">Gebruikt een stille mediasessie terwijl het scherm uit is. Die gaat opzij als er muziek speelt of tijdens gesprekken. Zet dit uit als volume- of koptelefoonknoppen raar doen.</string>
+    <string name="torch_keys_screen_off_desc">Gebruikt een stille mediasessie terwijl het scherm uit is en geeft andere toetsdrukken door aan het muziekvolume. Gaat opzij tijdens gesprekken. Zet dit uit als volume- of koptelefoonknoppen raar doen.</string>
     <string name="add_torch_tile">Lamptegel toevoegen aan Snelle instellingen</string>
     <string name="about_version">Versie %1$s</string>
     <string name="about_desc">Een scherm donkerder dan de minimale helderheid, geluid zachter dan het laagste volume en een dimbare zaklamp, allemaal via tegels in Snelle instellingen. Gratis, open source, zonder advertenties en zonder internettoestemming.</string>

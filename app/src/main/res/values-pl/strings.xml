@@ -31,7 +31,7 @@
     <string name="torch_chord">Przełączaj Nocną latarkę, naciskając jednocześnie oba klawisze głośności</string>
     <string name="torch_volume_brightness">Zmieniaj jasność Nocnej latarki klawiszami głośności, gdy jest włączona</string>
     <string name="torch_keys_screen_off">Klawisze głośności działają też przy wyłączonym ekranie</string>
-    <string name="torch_keys_screen_off_desc">Przy wyłączonym ekranie używa cichej sesji multimedialnej. Ustępuje, gdy gra muzyka lub trwa rozmowa. Wyłącz to, jeśli głośność lub przyciski słuchawek działają dziwnie.</string>
+    <string name="torch_keys_screen_off_desc">Przy wyłączonym ekranie używa cichej sesji multimedialnej i przekazuje pozostałe naciśnięcia do głośności muzyki. Ustępuje podczas rozmów. Wyłącz to, jeśli głośność lub przyciski słuchawek działają dziwnie.</string>
     <string name="add_torch_tile">Dodaj kafelek Latarki do Szybkich ustawień</string>
     <string name="about_version">Wersja %1$s</string>
     <string name="about_desc">Ekran ciemniejszy niż minimalna jasność, dźwięk cichszy niż najniższa głośność i regulowana latarka, wszystko z kafelków Szybkich ustawień. Za darmo, open source, bez reklam i bez uprawnienia do internetu.</string>

@@ -31,7 +31,7 @@
     <string name="torch_chord">Accendi/spegni Torcia notte premendo insieme i due tasti del volume</string>
     <string name="torch_volume_brightness">Regola l\'intensità di Torcia notte con i tasti del volume quando è accesa</string>
     <string name="torch_keys_screen_off">I tasti del volume funzionano anche a schermo spento</string>
-    <string name="torch_keys_screen_off_desc">Usa una sessione multimediale silenziosa a schermo spento. Si fa da parte quando c\'è musica o durante le chiamate. Disattivalo se il volume o i tasti delle cuffie si comportano in modo strano.</string>
+    <string name="torch_keys_screen_off_desc">Usa una sessione multimediale silenziosa a schermo spento e passa le altre pressioni al volume della musica. Si fa da parte durante le chiamate. Disattivalo se il volume o i tasti delle cuffie si comportano in modo strano.</string>
     <string name="add_torch_tile">Aggiungi il riquadro Torcia alle Impostazioni rapide</string>
     <string name="about_version">Versione %1$s</string>
     <string name="about_desc">Schermo più scuro della luminosità minima, audio più basso del volume minimo e una torcia regolabile, tutto dai riquadri delle Impostazioni rapide. Gratis, open source, senza pubblicità e senza permesso internet.</string>
