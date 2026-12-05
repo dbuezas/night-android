@@ -1,6 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
 }
+
+// Release key: from keystore.properties (local, gitignored) or from env vars (CI secrets).
+// Without either, release builds fall back to the debug key.
+val props = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun cfg(key: String, env: String): String? = props.getProperty(key) ?: System.getenv(env)
+val releaseStore = cfg("storeFile", "KEYSTORE_FILE")
 
 android {
     namespace = "com.dbuezas.night"
@@ -15,11 +26,11 @@ android {
     }
 
     signingConfigs {
-        create("debugKey") {
-            storeFile = file(System.getProperty("user.home") + "/.android/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        if (releaseStore != null) create("release") {
+            storeFile = file(releaseStore)
+            storePassword = cfg("storePassword", "KEYSTORE_PASSWORD")
+            keyAlias = cfg("keyAlias", "KEY_ALIAS")
+            keyPassword = cfg("keyPassword", "KEY_PASSWORD")
         }
     }
 
@@ -31,7 +42,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debugKey")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
