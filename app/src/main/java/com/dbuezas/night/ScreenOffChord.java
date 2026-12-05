@@ -32,13 +32,16 @@ import java.util.List;
  *   are passed on to the music volume while music plays (doing nothing
  *   otherwise, like the system with the display off).
  *
- * When a music app starts playing it becomes the volume session, so the
- * session re-announces itself as playing to take the keys back. During calls
- * the session is closed so the keys reach the call.
+ * A music app becomes the volume session each time it announces itself as
+ * playing (start, resume, next track...), which an app cannot observe. So
+ * while music plays the session re-announces itself as playing every
+ * RECLAIM_INTERVAL_MS and shortly after every playback change, taking the keys
+ * back. During calls the session is closed so the keys reach the call.
  */
 final class ScreenOffChord {
     private static final String TAG = "NightChord";
     private static final long CHORD_WINDOW_MS = 150L;
+    private static final long RECLAIM_INTERVAL_MS = 2000L;
 
     private final NightService svc;
     private final AudioManager audio;
@@ -47,7 +50,15 @@ final class ScreenOffChord {
     private boolean registered = false;
     private boolean screenOff = false;
     private Object playbackCallback; // AudioManager.AudioPlaybackCallback, API 26+
-    private boolean musicWasActive = false;
+    private final Runnable reclaimLoop = new Runnable() {
+        @Override public void run() {
+            if (!screenOff || session == null) return;
+            if (audio != null && audio.isMusicActive()) reclaim();
+            handler.postDelayed(this, RECLAIM_INTERVAL_MS);
+        }
+    };
+    private final Runnable reclaimSoon = this::reclaimIfMusic;
+    private final Runnable reclaimLater = this::reclaimIfMusic;
 
     private long lastUpAt = 0L;
     private long lastDownAt = 0L;
@@ -67,7 +78,6 @@ final class ScreenOffChord {
             String action = intent == null ? null : intent.getAction();
             if (Intent.ACTION_SCREEN_OFF.equals(action)) {
                 screenOff = true;
-                musicWasActive = audio != null && audio.isMusicActive();
                 watchPlayback(true);
                 start();
             } else if (Intent.ACTION_SCREEN_ON.equals(action)) {
@@ -121,6 +131,8 @@ final class ScreenOffChord {
             s.setPlaybackState(playing());
             s.setActive(true);
             session = s;
+            handler.removeCallbacks(reclaimLoop);
+            handler.postDelayed(reclaimLoop, RECLAIM_INTERVAL_MS);
             Log.i(TAG, "session started");
         } catch (Throwable t) {
             Log.w(TAG, "session start failed", t);
@@ -138,13 +150,19 @@ final class ScreenOffChord {
             session.setPlaybackState(new PlaybackState.Builder()
                 .setState(PlaybackState.STATE_PAUSED, 0L, 0f).build());
             session.setPlaybackState(playing());
-            Log.i(TAG, "music started, reclaimed volume keys");
         } catch (Throwable t) {
             Log.w(TAG, "reclaim failed", t);
         }
     }
 
+    private void reclaimIfMusic() {
+        if (screenOff && audio != null && audio.isMusicActive()) reclaim();
+    }
+
     private void stop() {
+        handler.removeCallbacks(reclaimLoop);
+        handler.removeCallbacks(reclaimSoon);
+        handler.removeCallbacks(reclaimLater);
         if (pendingSingle != null) {
             handler.removeCallbacks(pendingSingle);
             pendingSingle = null;
@@ -176,15 +194,14 @@ final class ScreenOffChord {
                     }
                     if (session == null) {
                         start();
-                        musicWasActive = audio.isMusicActive();
                         return;
                     }
-                    boolean music = audio.isMusicActive();
-                    if (music && !musicWasActive) {
-                        // Let the music app finish announcing itself, then take the keys back.
-                        handler.postDelayed(ScreenOffChord.this::reclaim, 300L);
-                    }
-                    musicWasActive = music;
+                    // The music app may just have announced itself as playing:
+                    // take the keys back once it has settled.
+                    handler.removeCallbacks(reclaimSoon);
+                    handler.removeCallbacks(reclaimLater);
+                    handler.postDelayed(reclaimSoon, 300L);
+                    handler.postDelayed(reclaimLater, 1000L);
                 }
             };
             audio.registerAudioPlaybackCallback(cb, handler);
