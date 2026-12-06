@@ -42,6 +42,8 @@ final class ScreenOffChord {
     private static final String TAG = "NightChord";
     private static final long CHORD_WINDOW_MS = 150L;
     private static final long RECLAIM_INTERVAL_MS = 2000L;
+    /** After a chord, events are ignored until both keys are released, or this long without events. */
+    private static final long CHORD_LATCH_TIMEOUT_MS = 500L;
 
     private final NightService svc;
     private final AudioManager audio;
@@ -67,6 +69,12 @@ final class ScreenOffChord {
     private int pressedDirection = 0;
     /** Direction of a key held past the chord window: its repeats act at once. */
     private int heldDirection = 0;
+    /**
+     * Key releases still expected after a chord. Holding both keys sends key
+     * repeats of both, which must not be read as further chords.
+     */
+    private int chordReleasesPending = 0;
+    private final Runnable chordLatchTimeout = () -> chordReleasesPending = 0;
 
     ScreenOffChord(NightService svc) {
         this.svc = svc;
@@ -169,6 +177,8 @@ final class ScreenOffChord {
         }
         lastUpAt = lastDownAt = 0L;
         pressedDirection = heldDirection = 0;
+        chordReleasesPending = 0;
+        handler.removeCallbacks(chordLatchTimeout);
         if (session == null) return;
         try {
             session.setActive(false);
@@ -213,6 +223,14 @@ final class ScreenOffChord {
     }
 
     private void onAdjust(int direction) {
+        Log.i(TAG, "key " + direction + (chordReleasesPending > 0 ? " (ignored after chord)" : ""));
+        if (chordReleasesPending > 0) {
+            handler.removeCallbacks(chordLatchTimeout);
+            if (direction == 0) chordReleasesPending--;
+            if (chordReleasesPending > 0) handler.postDelayed(chordLatchTimeout, CHORD_LATCH_TIMEOUT_MS);
+            pressedDirection = heldDirection = 0;
+            return;
+        }
         if (direction == 0) { // a key was released
             pressedDirection = 0;
             heldDirection = 0;
@@ -235,6 +253,9 @@ final class ScreenOffChord {
             }
             lastUpAt = lastDownAt = 0L;
             heldDirection = 0;
+            chordReleasesPending = 2;
+            handler.removeCallbacks(chordLatchTimeout);
+            handler.postDelayed(chordLatchTimeout, CHORD_LATCH_TIMEOUT_MS);
             boolean wasOn = svc.toggleTorchFromChord(false);
             Log.i(TAG, "chord: torch " + (wasOn ? "off" : "on"));
             return;
