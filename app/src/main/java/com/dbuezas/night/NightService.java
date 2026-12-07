@@ -426,6 +426,13 @@ public class NightService extends AccessibilityService {
         boolean isUp = code == KeyEvent.KEYCODE_VOLUME_UP;
         boolean isDown = code == KeyEvent.KEYCODE_VOLUME_DOWN;
         if (!isUp && !isDown) return false;
+        // With the display off the media session handles the volume keys. Android
+        // sometimes delivers them here too (e.g. while dozing); handling both would
+        // toggle the torch twice.
+        if (screenOffChord != null && screenOffChord.isActive()) {
+            Log.i(TAG, "key " + code + " ignored: display-off session active");
+            return false;
+        }
         int action = event.getAction();
 
         long now = SystemClock.elapsedRealtime();

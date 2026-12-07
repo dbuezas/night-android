@@ -96,6 +96,11 @@ final class ScreenOffChord {
         }
     };
 
+    /** True while the display-off session handles the volume keys. */
+    boolean isActive() {
+        return session != null;
+    }
+
     void register() {
         if (registered) return;
         IntentFilter f = new IntentFilter();
