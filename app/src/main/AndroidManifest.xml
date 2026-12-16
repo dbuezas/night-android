@@ -4,6 +4,7 @@
 
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Defense-in-depth: strip any network permission that a library might
          try to merge in. The app never declares INTERNET, so it cannot open

@@ -9,7 +9,8 @@ public final class Prefs {
     private static final String SCREEN_ON = "dim_on";
     private static final String VOLUME_DB = "gain_db";
     private static final String VOLUME_ON = "gain_on";
-    private static final String TORCH_LEVEL = "torch_level";
+    private static final String TORCH_LEVEL = "torch_level"; // old: 1..3 stops
+    private static final String TORCH_STRENGTH = "torch_strength"; // device strength level
     private static final String TORCH_ON = "torch_on";
     private static final String TILES_PROMPTED = "tiles_prompted";
     private static final String AUTO_OFF_ON_LIGHT = "auto_off_on_light";
@@ -31,7 +32,17 @@ public final class Prefs {
     public static boolean screenOn(Context c) { return p(c).getBoolean(SCREEN_ON, false); }
     public static float volumeDb(Context c) { return p(c).getFloat(VOLUME_DB, -10f); }
     public static boolean volumeOn(Context c) { return p(c).getBoolean(VOLUME_ON, false); }
-    public static int torchLevel(Context c) { return p(c).getInt(TORCH_LEVEL, 1); }
+    /** Torch strength in the device's own levels (1..Torch.maxLevel). */
+    public static int torchLevel(Context c) {
+        SharedPreferences sp = p(c);
+        if (sp.contains(TORCH_STRENGTH)) return sp.getInt(TORCH_STRENGTH, 1);
+        if (sp.contains(TORCH_LEVEL)) { // settings from the 3-level versions
+            int v = Torch.stopLevel(c, sp.getInt(TORCH_LEVEL, 1));
+            sp.edit().putInt(TORCH_STRENGTH, v).remove(TORCH_LEVEL).apply();
+            return v;
+        }
+        return 1;
+    }
     public static boolean torchOn(Context c) { return p(c).getBoolean(TORCH_ON, false); }
     public static boolean tilesPrompted(Context c) { return p(c).getBoolean(TILES_PROMPTED, false); }
     public static boolean autoOffOnLight(Context c) { return p(c).getBoolean(AUTO_OFF_ON_LIGHT, true); }
@@ -50,7 +61,7 @@ public final class Prefs {
     public static void setScreenOn(Context c, boolean v) { p(c).edit().putBoolean(SCREEN_ON, v).apply(); }
     public static void setVolumeDb(Context c, float v) { p(c).edit().putFloat(VOLUME_DB, v).apply(); }
     public static void setVolumeOn(Context c, boolean v) { p(c).edit().putBoolean(VOLUME_ON, v).apply(); }
-    public static void setTorchLevel(Context c, int v) { p(c).edit().putInt(TORCH_LEVEL, v).apply(); }
+    public static void setTorchLevel(Context c, int v) { p(c).edit().putInt(TORCH_STRENGTH, v).apply(); }
     public static void setTorchOn(Context c, boolean v) { p(c).edit().putBoolean(TORCH_ON, v).apply(); }
     public static void setTilesPrompted(Context c, boolean v) { p(c).edit().putBoolean(TILES_PROMPTED, v).apply(); }
     public static void setAutoOffOnLight(Context c, boolean v) { p(c).edit().putBoolean(AUTO_OFF_ON_LIGHT, v).apply(); }

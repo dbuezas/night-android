@@ -12,6 +12,7 @@ import android.media.session.PlaybackState;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Log;
 
@@ -27,10 +28,10 @@ import java.util.List;
  * volume: each key press arrives as onAdjustVolume(+1 / -1), and 0 on release.
  *
  * - A +1 and a -1 within CHORD_WINDOW_MS is the chord: it toggles the torch.
- * - Other presses (after the chord window) and key repeats adjust the torch
- *   brightness while the torch is on and that option is enabled; otherwise they
- *   are passed on to the music volume while music plays (doing nothing
- *   otherwise, like the system with the display off).
+ * - A short press steps the torch brightness to the next stop, and holding a
+ *   key ramps it in fine steps, while the torch is on and that option is
+ *   enabled; otherwise presses go to the music volume while music plays (and
+ *   do nothing otherwise, like the system with the display off).
  *
  * A music app becomes the volume session each time it announces itself as
  * playing (start, resume, next track...), which an app cannot observe. So
@@ -64,11 +65,24 @@ final class ScreenOffChord {
 
     private long lastUpAt = 0L;
     private long lastDownAt = 0L;
-    private Runnable pendingSingle;
-    /** Direction of the key currently pressed (0 once a key is released). */
-    private int pressedDirection = 0;
-    /** Direction of a key held past the chord window: its repeats act at once. */
-    private int heldDirection = 0;
+    private static final long RAMP_INITIAL_DELAY_MS = 300L;
+    private static final long RAMP_INTERVAL_MS = 100L;
+    /** Direction of the key currently pressed (0 once released). */
+    private int pressDirection = 0;
+    private long pressAt = 0L;
+    /** The pressed key is held past RAMP_INITIAL_DELAY_MS and ramping in fine steps. */
+    private boolean ramping = false;
+    /** A released short press, applied once the chord window has passed. */
+    private Runnable pendingTap;
+    private final Runnable ramp = new Runnable() {
+        @Override public void run() {
+            if (pressDirection == 0) return;
+            ramping = true;
+            applyStep(pressDirection, true);
+            handler.postDelayed(this, RAMP_INTERVAL_MS);
+        }
+    };
+    private PowerManager.WakeLock rampWakeLock;
     /**
      * Key releases still expected after a chord. Holding both keys sends key
      * repeats of both, which must not be read as further chords.
@@ -176,12 +190,8 @@ final class ScreenOffChord {
         handler.removeCallbacks(reclaimLoop);
         handler.removeCallbacks(reclaimSoon);
         handler.removeCallbacks(reclaimLater);
-        if (pendingSingle != null) {
-            handler.removeCallbacks(pendingSingle);
-            pendingSingle = null;
-        }
+        cancelPress();
         lastUpAt = lastDownAt = 0L;
-        pressedDirection = heldDirection = 0;
         chordReleasesPending = 0;
         handler.removeCallbacks(chordLatchTimeout);
         if (session == null) return;
@@ -227,37 +237,71 @@ final class ScreenOffChord {
         }
     }
 
+    /** Forgets the current press: no pending tap, no ramp. */
+    private void cancelPress() {
+        if (pendingTap != null) {
+            handler.removeCallbacks(pendingTap);
+            pendingTap = null;
+        }
+        handler.removeCallbacks(ramp);
+        pressDirection = 0;
+        ramping = false;
+        holdAwake(false);
+    }
+
+    /** Keep the CPU awake while a key is held, so the ramp keeps ticking with the display off. */
+    private void holdAwake(boolean on) {
+        try {
+            if (on) {
+                if (rampWakeLock == null) {
+                    PowerManager pm = svc.getSystemService(PowerManager.class);
+                    if (pm == null) return;
+                    rampWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Night:volumeKeyRamp");
+                    rampWakeLock.setReferenceCounted(false);
+                }
+                rampWakeLock.acquire(10_000L);
+            } else if (rampWakeLock != null && rampWakeLock.isHeld()) {
+                rampWakeLock.release();
+            }
+        } catch (Throwable ignored) {}
+    }
+
     private void onAdjust(int direction) {
         Log.i(TAG, "key " + direction + (chordReleasesPending > 0 ? " (ignored after chord)" : ""));
         if (chordReleasesPending > 0) {
             handler.removeCallbacks(chordLatchTimeout);
             if (direction == 0) chordReleasesPending--;
             if (chordReleasesPending > 0) handler.postDelayed(chordLatchTimeout, CHORD_LATCH_TIMEOUT_MS);
-            pressedDirection = heldDirection = 0;
             return;
         }
-        if (direction == 0) { // a key was released
-            pressedDirection = 0;
-            heldDirection = 0;
-            return;
-        }
-        if (direction == heldDirection) { // key repeat while held: no chord to wait for
-            applySingle(direction);
-            return;
-        }
-        pressedDirection = direction;
         long now = SystemClock.elapsedRealtime();
+        if (direction == 0) { // a key was released
+            if (pressDirection != 0 && !ramping) {
+                // A short press: one stop, once a chord can no longer follow.
+                int d = pressDirection;
+                long delay = Math.max(0L, pressAt + CHORD_WINDOW_MS - now);
+                handler.removeCallbacks(ramp);
+                pressDirection = 0;
+                holdAwake(false);
+                pendingTap = () -> {
+                    pendingTap = null;
+                    applyStep(d, false);
+                };
+                handler.postDelayed(pendingTap, delay);
+            } else {
+                cancelPress();
+            }
+            return;
+        }
+        if (direction == pressDirection) return; // system key repeat: the ramp handles holding
+
         long other;
         if (direction > 0) { lastUpAt = now; other = lastDownAt; }
         else { lastDownAt = now; other = lastUpAt; }
 
         if (Prefs.torchOnVolumeChord(svc) && other > 0 && now - other <= CHORD_WINDOW_MS) {
-            if (pendingSingle != null) {
-                handler.removeCallbacks(pendingSingle);
-                pendingSingle = null;
-            }
+            cancelPress();
             lastUpAt = lastDownAt = 0L;
-            heldDirection = 0;
             chordReleasesPending = 2;
             handler.removeCallbacks(chordLatchTimeout);
             handler.postDelayed(chordLatchTimeout, CHORD_LATCH_TIMEOUT_MS);
@@ -266,21 +310,19 @@ final class ScreenOffChord {
             return;
         }
 
-        // A single press: wait out the chord window before acting on it.
-        if (pendingSingle != null) handler.removeCallbacks(pendingSingle);
-        pendingSingle = () -> {
-            pendingSingle = null;
-            // Only a key still held turns its repeats into immediate steps.
-            if (pressedDirection == direction) heldDirection = direction;
-            applySingle(direction);
-        };
-        handler.postDelayed(pendingSingle, CHORD_WINDOW_MS);
+        // A new press: a tap if released soon, a fine ramp if held.
+        cancelPress();
+        pressDirection = direction;
+        pressAt = now;
+        holdAwake(true);
+        handler.postDelayed(ramp, RAMP_INITIAL_DELAY_MS);
     }
 
-    private void applySingle(int direction) {
+    /** A short press (a stop) or one ramp tick (a fine step): torch brightness, else music volume. */
+    private void applyStep(int direction, boolean fine) {
         boolean up = direction > 0;
         if (Prefs.torchOn(svc) && Prefs.torchVolumeBrightness(svc)) {
-            svc.adjustTorchLevel(up);
+            svc.adjustTorchLevel(up, fine);
             return;
         }
         if (audio != null && audio.isMusicActive()) {

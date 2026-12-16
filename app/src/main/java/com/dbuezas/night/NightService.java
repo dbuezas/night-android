@@ -347,12 +347,17 @@ public class NightService extends AccessibilityService {
     private static final long RAMP_INITIAL_DELAY_MS = 300L;
     private static final long RAMP_INTERVAL_MS = 100L;
 
+    /** A press that is still a short tap (released before the ramp starts). */
+    private boolean volUpTap = false;
+    private boolean volDownTap = false;
+
     private final Runnable volUpRamp = new Runnable() {
         @Override public void run() {
             if (!volUpHeld) return;
+            volUpTap = false;
             if (!Prefs.torchOn(NightService.this)
                 || !Prefs.torchVolumeBrightness(NightService.this)) return;
-            adjustTorchLevel(true);
+            adjustTorchLevel(true, true);
             toastTorchLevel();
             uiHandler.postDelayed(this, RAMP_INTERVAL_MS);
         }
@@ -360,43 +365,26 @@ public class NightService extends AccessibilityService {
     private final Runnable volDownRamp = new Runnable() {
         @Override public void run() {
             if (!volDownHeld) return;
+            volDownTap = false;
             if (!Prefs.torchOn(NightService.this)
                 || !Prefs.torchVolumeBrightness(NightService.this)) return;
-            adjustTorchLevel(false);
+            adjustTorchLevel(false, true);
             toastTorchLevel();
             uiHandler.postDelayed(this, RAMP_INTERVAL_MS);
         }
     };
 
-    private void toastTorchLevel() {
+    void toastTorchLevel() {
         int max = Math.max(1, Torch.maxLevel(this));
         int lvl = Math.max(1, Math.min(max, Prefs.torchLevel(this)));
         toastWithBar(getString(R.string.toast_torch_level, lvl, max), lvl, max);
     }
 
-    private final Runnable applyVolUpBrightness = new Runnable() {
-        @Override public void run() {
-            if (!Prefs.torchOn(NightService.this)
-                || !Prefs.torchVolumeBrightness(NightService.this)) return;
-            adjustTorchLevel(true);
-            toastTorchLevel();
-            if (volUpHeld) uiHandler.postDelayed(volUpRamp, RAMP_INITIAL_DELAY_MS);
-        }
-    };
-    private final Runnable applyVolDownBrightness = new Runnable() {
-        @Override public void run() {
-            if (!Prefs.torchOn(NightService.this)
-                || !Prefs.torchVolumeBrightness(NightService.this)) return;
-            adjustTorchLevel(false);
-            toastTorchLevel();
-            if (volDownHeld) uiHandler.postDelayed(volDownRamp, RAMP_INITIAL_DELAY_MS);
-        }
-    };
-
-    void adjustTorchLevel(boolean up) {
+    /** Steps the torch brightness: a stop for a short press, a fine step while a key is held. */
+    void adjustTorchLevel(boolean up, boolean fine) {
         int max = Math.max(1, Torch.maxLevel(this));
         int lvl = Math.max(1, Math.min(max, Prefs.torchLevel(this)));
-        int newLvl = up ? Math.min(max, lvl + 1) : Math.max(1, lvl - 1);
+        int newLvl = fine ? Torch.stepFine(this, lvl, up) : Torch.stepStop(this, lvl, up);
         if (newLvl != lvl) {
             Prefs.setTorchLevel(this, newLvl);
             try { Torch.apply(this); } catch (Throwable ignored) {}
@@ -450,10 +438,9 @@ public class NightService extends AccessibilityService {
                     if (otherFirst > 0 && now - otherFirst <= CHORD_WINDOW_MS) {
                         // Cancel any pending brightness adjustments / ramps so a
                         // chord-off doesn't drift the torch level.
-                        uiHandler.removeCallbacks(applyVolUpBrightness);
-                        uiHandler.removeCallbacks(applyVolDownBrightness);
                         uiHandler.removeCallbacks(volUpRamp);
                         uiHandler.removeCallbacks(volDownRamp);
+                        volUpTap = volDownTap = false;
                         boolean wasOn = toggleTorchFromChord(true);
                         if (wasOn) {
                             if (isUp) swallowVolUpUp = true; else swallowVolDownUp = true;
@@ -463,21 +450,14 @@ public class NightService extends AccessibilityService {
                     }
                 }
 
-                // Brightness adjust when torch is on. If chord pref is also on,
-                // defer the adjust so a chord arriving within CHORD_WINDOW_MS
-                // can cancel it.
+                // Brightness adjust when torch is on. Decided on release: a short
+                // tap jumps to the next stop; holding past RAMP_INITIAL_DELAY_MS
+                // ramps in fine steps instead. A chord cancels both.
                 if (Prefs.torchOn(this) && Prefs.torchVolumeBrightness(this)) {
-                    if (Prefs.torchOnVolumeChord(this)) {
-                        Runnable apply = isUp ? applyVolUpBrightness : applyVolDownBrightness;
-                        uiHandler.removeCallbacks(apply);
-                        uiHandler.postDelayed(apply, CHORD_WINDOW_MS);
-                    } else {
-                        adjustTorchLevel(isUp);
-                        toastTorchLevel();
-                        Runnable ramp = isUp ? volUpRamp : volDownRamp;
-                        uiHandler.removeCallbacks(ramp);
-                        uiHandler.postDelayed(ramp, RAMP_INITIAL_DELAY_MS);
-                    }
+                    if (isUp) volUpTap = true; else volDownTap = true;
+                    Runnable ramp = isUp ? volUpRamp : volDownRamp;
+                    uiHandler.removeCallbacks(ramp);
+                    uiHandler.postDelayed(ramp, RAMP_INITIAL_DELAY_MS);
                     if (isUp) swallowVolUpUp = true; else swallowVolDownUp = true;
                     return true;
                 }
@@ -494,14 +474,23 @@ public class NightService extends AccessibilityService {
         }
 
         if (action == KeyEvent.ACTION_UP) {
+            boolean tap;
             if (isUp) {
                 volUpHeld = false;
                 volUpFirstDownAt = 0L;
                 uiHandler.removeCallbacks(volUpRamp);
+                tap = volUpTap;
+                volUpTap = false;
             } else {
                 volDownHeld = false;
                 volDownFirstDownAt = 0L;
                 uiHandler.removeCallbacks(volDownRamp);
+                tap = volDownTap;
+                volDownTap = false;
+            }
+            if (tap && Prefs.torchOn(this) && Prefs.torchVolumeBrightness(this)) {
+                adjustTorchLevel(isUp, false);
+                toastTorchLevel();
             }
             if (isUp && swallowVolUpUp) { swallowVolUpUp = false; return true; }
             if (isDown && swallowVolDownUp) { swallowVolDownUp = false; return true; }

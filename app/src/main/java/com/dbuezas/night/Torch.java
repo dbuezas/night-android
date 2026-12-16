@@ -9,11 +9,12 @@ public final class Torch {
     private static volatile String cachedId = null;
     private static volatile int cachedMax = -1;
 
-    // UI exposes at most this many levels; each maps to an actual device
-    // strength via a power curve so low levels have finer resolution than
-    // high ones. Level 1 always maps to actual 1 and level UI_MAX always to
-    // the device's actual max.
-    private static final int UI_MAX = 3;
+    // The torch level is the device's own strength level (1..device max).
+    // A short volume-key press jumps between STOPS stops spread on a power
+    // curve (finer at the low end); holding the key steps finely, by
+    // FINE_FACTOR per step so the ramp feels even.
+    private static final int STOPS = 3;
+    private static final double FINE_FACTOR = 1.15;
     private static final double CURVE_EXPONENT = 2.0;
 
     private static volatile int[] cachedMapping = null;
@@ -31,7 +32,8 @@ public final class Torch {
             if (!on) {
                 cm.setTorchMode(id, false);
             } else if (Build.VERSION.SDK_INT >= 33) {
-                cm.turnOnTorchWithStrengthLevel(id, actualLevel(cm, id, Prefs.torchLevel(c)));
+                int max = resolveMax(cm, id);
+                cm.turnOnTorchWithStrengthLevel(id, Math.max(1, Math.min(max, Prefs.torchLevel(c))));
             } else {
                 cm.setTorchMode(id, true);
             }
@@ -47,28 +49,45 @@ public final class Torch {
         try { cm.setTorchMode(id, Prefs.torchOn(c)); } catch (Throwable ignored) {}
     }
 
-    /** Number of UI levels — capped by the device's actual strength range. */
+    /** The device's highest torch strength level (1 if it can't be dimmed). */
     public static int maxLevel(Context c) {
         CameraManager cm = (CameraManager) c.getSystemService(Context.CAMERA_SERVICE);
         if (cm == null) return 1;
         String id = resolveId(cm);
         if (id == null) return 1;
-        int devMax = resolveMax(cm, id);
-        return Math.min(UI_MAX, devMax);
+        return resolveMax(cm, id);
     }
 
-    private static int actualLevel(CameraManager cm, String id, int uiLevel) {
-        int devMax = resolveMax(cm, id);
-        int[] mapping = mapping(devMax);
-        int uiMax = mapping.length - 1;
-        int lvl = Math.max(1, Math.min(uiMax, uiLevel));
-        return mapping[lvl];
+    /** Strength of stop {@code stop} (1..STOPS), for converting old 3-level settings. */
+    public static int stopLevel(Context c, int stop) {
+        int[] m = mapping(maxLevel(c));
+        return m[Math.max(1, Math.min(m.length - 1, stop))];
+    }
+
+    /** Next stop above (or below) {@code level}: a short volume-key press. */
+    public static int stepStop(Context c, int level, boolean up) {
+        int[] m = mapping(maxLevel(c));
+        if (up) {
+            for (int i = 1; i < m.length; i++) if (m[i] > level) return m[i];
+            return m[m.length - 1];
+        }
+        for (int i = m.length - 1; i >= 1; i--) if (m[i] < level) return m[i];
+        return m[1];
+    }
+
+    /** One fine step up or down from {@code level}: holding a volume key. */
+    public static int stepFine(Context c, int level, boolean up) {
+        int max = maxLevel(c);
+        int next = up
+            ? Math.max(level + 1, (int) Math.round(level * FINE_FACTOR))
+            : Math.min(level - 1, (int) Math.round(level / FINE_FACTOR));
+        return Math.max(1, Math.min(max, next));
     }
 
     private static int[] mapping(int devMax) {
         int[] cached = cachedMapping;
         if (cached != null && cachedMappingDevMax == devMax) return cached;
-        int uiMax = Math.max(1, Math.min(UI_MAX, devMax));
+        int uiMax = Math.max(1, Math.min(STOPS, devMax));
         int[] m = new int[uiMax + 1];
         m[1] = 1;
         if (uiMax > 1) m[uiMax] = devMax;
